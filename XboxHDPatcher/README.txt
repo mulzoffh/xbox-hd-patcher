@@ -1,4 +1,4 @@
-Xbox HD Patcher v2
+Xbox HD Patcher v3
 ==================
 
 What it does
@@ -40,9 +40,10 @@ Test Drive: Eve of Destruction
 
 Test Drive: Off-Road Wide Open
   - HD modes + memory auto-detect
-      64MB:   720p, triple buffering, graphics pool 25.8MB.
-      128MB+: 1080i if enabled in the dashboard (otherwise 720p), graphics pool 35MB.
-              (Not yet tested on a 128MB console.)
+      64MB:   720p, triple buffering, graphics pool 26.05MB.
+      128MB+: 1080i if enabled in the dashboard (otherwise 720p). The graphics
+              pool is taken from the upper 64MB at boot, as large as fits
+              (up to 63.75MB, at least 35MB). (Not yet tested on a 128MB console.)
   - 60 FPS
   - FPS / RAM overlay
 
@@ -57,6 +58,12 @@ Overlay colours
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v3
+-------------
+  - Off-Road Wide Open: graphics pool +0.25MB on 64MB; much larger pool on 128MB+.
+    Files saved by v2 with HD ticked are recognised as older builds: open the
+    original XBE and patch it again.
 
 Updating
 --------

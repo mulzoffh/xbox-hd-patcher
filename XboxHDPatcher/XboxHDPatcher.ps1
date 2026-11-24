@@ -1,4 +1,4 @@
-# Xbox HD Patcher (v2)
+# Xbox HD Patcher (v3)
 # Adds or removes the HD / performance patches on original Xbox XBE files.
 # Works on the original retail XBE or on an XBE saved by this patcher: the patches
 # already in the file are detected and shown as ticked; untick to remove them.

@@ -600,3 +600,13 @@ Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, 
   - Unticking removes a patch; nothing ticked restores the original.
   - Shows "(will be added / removed)" next to each change, verifies the MD5 before writing, and backs up an overwritten file as .bak.
   - Older test builds are recognised by MD5 and the user is told to pick the original.
+
+## Patcher v3: TDWO pool sizes
+- **64MB:** the pool cut is now 0xF4000 (pool 26.05MB), 0.25MB more than v8f. The CreateDevice fallback at 0x10CF8 restores the same amount.
+- **128MB+:** the pool routine marks the 128MB HD path. At the end of the stub (0x10B5B, after CR0 and interrupts are restored), MmAllocateContiguousMemoryEx is called with lowest address 64MB.
+  - It tries 63.75MB first, then steps down 1MB at a time to 35MB. The first block that fits becomes the pool, and its size is written to [0x18EDB0].
+  - The pool allocation at 0x10BD47 (`call 0x156920`) goes through `pool_get`, which returns the preallocated block when there is one.
+  - If no block of at least 35MB fits in the upper 64MB, the game allocates its 35MB pool as before.
+  - The lower 64MB is left for the frame buffers (allocated later at CreateDevice) and the game.
+- Harness-tested: on 64MB nothing is preallocated; on 128MB it takes the largest block that fits, or falls back to 35MB.
+- All 144 patcher state transitions were checked with a Python mirror of the GUI logic.
