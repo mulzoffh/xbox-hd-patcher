@@ -1,0 +1,6 @@
+*.xbe
+*.xbe.bak
+*.bak
+*.zip
+Thumbs.db
+.DS_Store

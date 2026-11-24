@@ -1,0 +1,67 @@
+# Xbox HD Patcher
+
+A small Windows tool that adds (or removes) HD and performance patches on original Xbox
+game executables (`default.xbe`) from a checklist.
+
+- **HD modes with memory auto-detect.** The patched game checks the console's memory every time
+  it starts: 720p with sizes tuned for 64MB consoles, 1080i and larger buffers/caches on
+  128MB and 256MB consoles. One patched XBE works on every console.
+- **Per-game extras** such as 60 FPS, performance tweaks and an on-screen FPS / free-RAM counter.
+- **Reversible.** Open an XBE the patcher saved and the patches it contains show up ticked;
+  untick any of them to take it out again, or untick everything to get the original XBE back.
+- **Verified output.** Every combination of options is checked against a known-good file
+  (MD5) before anything is written.
+
+The patcher never contains or downloads a game: you need your own original `default.xbe`.
+
+## Supported games
+
+| Game | Options |
+|---|---|
+| Halo: Combat Evolved (NTSC) | HD modes + memory auto-detect, performance tweaks, FPS/RAM overlay |
+| Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay |
+| Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
+
+Details of what each option changes, per console memory size, are shown in the patcher
+window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).
+
+HD modes need the HD AV pack, with 720p and/or 1080i enabled in the Xbox dashboard.
+
+## Use
+
+1. Download the repository (Code > Download ZIP) and unzip it.
+2. Double-click `XboxHDPatcher/Start Xbox HD Patcher.bat`
+   (Windows 10/11; it uses the built-in Windows PowerShell 5.1, nothing to install).
+3. **Browse...** to your `default.xbe`: the original retail file, or one saved earlier by this patcher.
+4. Tick the patches you want and click **Save XBE...**.
+   If you save over the file you opened, the previous file is kept as `default.xbe.bak`.
+5. Copy the saved `default.xbe` to your console.
+
+If Windows blocks the script: right-click the `.bat` and `.ps1` files > Properties > **Unblock**.
+
+## Overlay colours
+
+| Colour | Meaning |
+|---|---|
+| Green | Frames per second |
+| Blue | Lowest free system RAM since boot (MB) |
+| Yellow | Lowest free game heap / graphics pool (MB, Test Drive games) |
+
+## How it works
+
+Each game has a data file in `XboxHDPatcher/games/`. It lists, per option, the byte ranges the
+option changes, with their original and patched values. Bytes shared by several options (for
+example a section header that more than one option grows) must have identical values. The
+patcher:
+
+1. recognises the original XBE by MD5, or recognises a patched one by checking each option's
+   bytes and confirming that undoing them gives back the original MD5;
+2. rebuilds the file from the original with the ticked options;
+3. checks the result against the expected MD5 for that combination before saving.
+
+Technical notes on the patches (addresses, hooks, memory budgets) are in
+[`docs/technical-notes.md`](docs/technical-notes.md).
+
+## Adding a game
+
+Drop a new `<game>.json` into `XboxHDPatcher/games/`; the patcher picks it up automatically.

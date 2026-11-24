@@ -1,0 +1,602 @@
+# Xbox HD patch notes (session 2026-11-23)
+
+Upload this file with the XBEs in a new chat to skip re-analysis. All addresses are virtual addresses (base 0x10000).
+
+## Builds in this round
+| File | Based on | MD5 |
+|---|---|---|
+| Halo_1_NTSC_HD_v9.xbe | Halo v8 60fps smooth | b16ab4c85a9243ce02d97f38bdb6f058 |
+| Halo_1_NTSC_HD_v9_TB.xbe | v9 + triple buffering | b93106b2a6d0a757a334b3bdfec14269 |
+| TDEoD_HD_v29.xbe | TDEoD v28 | 8e8160dbfda501253e57229ab893c9d2 |
+| TDWO_HD_v3_stretch.xbe | TDWO v2 stretch | 6d62cdd3ff72096566641ac206f84bae |
+
+## Halo (retail NTSC, D3D8 3925)
+**v8 architecture (from earlier chats):**
+- Entry stub at 0x10CD0. MmQueryStatistics >0x4000 pages → patches the kernel `0x3FDF→0x7FCF` and forces a cold reboot on exit. It then calls 0x3B8000 (256MB cache scaling), which comes back to 0x10D64 with `ebp` = extended-RAM flag. AvSendTVEncoderOption(6) reads the AV pack.
+- The baked-in values are for 1080i. Runtime tables apply the alternatives: the 720p word table is at 0x10EC8 (0x12 entries, addr+word), the 720p dword table at 0x10F34 (0xF entries, addr+dword), and the 64MB cache table at 0x10FAC.
+- Hook 0x10E52 wraps the calls at 0x5D2EF and 0x5D8D9 to 0xD35A0 (UI/HUD). It temporarily sets the window rect 0x2FC6F4 to a virtual 640×480 so 2D draws stretch to fullscreen.
+- The 60fps interpolation C code is at 0x3B5000–0x3B6588. Its BSS is at 0x3B6588–0x3B8000 and must not be reused.
+
+**Key engine addresses:**
+- Screen bounds are int16s at 0x1F8C5C (top, left, bottom, right). The frame/safe bounds are at 0x1F8C64. The window rect is at 0x2FC6F4.
+- Device init is at 0x7FA10, with D3DPRESENT_PARAMETERS at [esp+0x18]:
+  - A8R8G8B8 colour and D24S8 depth (32-bit already)
+  - BackBufferCount 0, SwapEffect DISCARD
+  - Flags 0x31 for 1080i, 0x51 for 720p
+- Render targets:
+  - 0x2E35A4 is the back buffer and 0x2E35A8 the depth buffer.
+  - 0x2E359C[2] are back-buffer-as-texture aliases, refreshed lazily in 0x7E790.
+  - Effect targets: 0x2E35AC (320×240), 0x2E35BC and 0x2E35C4 (128×128), 0x2E35CC and 0x2E35D4 (64×64), 0x2E35DC (128×128 with 4 mips).
+  - set_target is 0x7E8A0 (index in di) and set_target_as_texture is 0x7E790.
+- `rasterizer_present` (with optional screenshot bitmap) is 0x7EDF0.
+- D3D functions: CreateDevice 0x184CE0, Present 0x185670, GetBackBuffer 0x181520, SetViewport 0x1817F0.
+- 2D primitives (real pixels relative to the window rect): screen geometry 0x79420, rect fill 0x11A260, bitmap rect 0xD19A0.
+- Frame functions: main render 0x5DBC0, per-player window 0x5D820, render_frame_pregame (menus/loading) 0x5D260.
+- Loading screen ("glowy halo"):
+  - progress_bar_display is 0xD5120, which calls draw 0xD4C40.
+  - The ring sprite is drawn at 0xD4420. Its texture is a 320×240 linear image, and the texcoords come from rect/2.
+  - The feedback blur uses the front buffer, drawn at 0xD42F0 via helper 0xD3EE0.
+- Scope mask:
+  - The weapon HUD screen effect is 0xD6B00, which calls 0x6C460 `rasterizer_screen_effect`.
+  - 0x6B490 is `..._set_texture_transforms`. It computes u = (x + (bw+1−W)/2)/bw.
+
+**v9 changes:**
+1. Loading screen. The ring rect at 0xD4749/0xD4751 and 0xD50AA/0xD50B2 is back to 640/480, and the matching 720p table entries are neutralised. v8 had set it to 1920×1080, which made the 320×240 texture sample 0–960 × 0–540, so the image filled only the top-left 640×480.
+2. Scope/night-vision mask. A hook at 0x6B601 calls 0x3B821B, which scales the dimensions of non-linear screen-effect bitmaps by (screenW/640, screenH/480). The mask now fills the screen with the same stretch as the HUD. Before this it sat at native size in the centre.
+3. TB build only:
+   - 0x3B80BB → 0x3B8210 saves `ebp` to g_ext (0x3B8200).
+   - The CreateDevice call at 0x7FB7A goes through 0x3B82B1, which sets BackBufferCount=1 when g_ext is set.
+   - 0x7E7C0 is NOPed so the back-buffer texture alias refreshes from GetBackBuffer(0) on every use.
+- New code is at 0x3B8200–0x3B82CA. The $$XSIMAGE section was grown to vsize/rsize 0x4C60, and the image size is now 0x3A8400.
+
+**Known or untested:**
+- The multiplayer scoreboard/postgame draws a 640×480 background at 0x10705B through 0x106F20. It's called outside the virtual-window hook, so it's probably still in the top-left.
+- The 1080 back-buffer alias pitch is 10240 (descriptor 0x9F43777F). The night vision sampled correctly in the photos, so this is probably fine.
+
+## Test Drive: Eve of Destruction (XDK 5849 LTCG)
+- The v28 stub at 0x109E0 patches the game at runtime.
+- The CreateDevice wrapper is at 0x10D08 (pp at [esp+0xC]). In HD it sets W/H from 0x10E50/0x10E54, format 6, no MSAA (0x11) and Flags from 0x10E68.
+- Original game: 640×480 R5G6B5, MSAA 0x1121, SwapEffect 3 (COPY), interval ONE, double buffered.
+- **v29:** a trampoline at 0x10F50 is called from 0x10D37. It sets SwapEffect=1 (DISCARD), and BackBufferCount=1 when W=1920 (1080i only happens with >64MB).
+
+## Test Drive: Off-Road Wide Open (D3D8 3925)
+- The v2 stub is at 0x10960. The config table at 0x10E24 has 3 entries of 0x1C bytes: 1080i, 720p, 720p on 64MB. A 640×480 fallback follows at 0x10E78. Field +0x18 is a "low-memory" flag, set only on entry 2.
+- The CreateDevice wrapper is at 0x10B62.
+- The game's own defaults are X8R8G8B8 (32-bit), D24S8, BackBufferCount=1 (already triple buffered) and FLIP with no MSAA.
+- The resource pool size is a dword at 0x18EDB0, initially 0x01B00000 (27MB).
+- **v3, entry 2 (64MB 720p):**
+  - It no longer forces R5G6B5; it sets BackBufferCount=0 instead (0x10B8C).
+  - The pool cut goes from 2.4MB to 4.5MB (0x10AB0), and the fallback restore matches (0x10CF8).
+
+## Round 2: every optimisation on 720p + 1080i, 64MB + 128MB
+| File | Based on | MD5 |
+|---|---|---|
+| Halo_1_NTSC_HD_v10.xbe | Halo v8 | 1b74416585d75e8254476204abb69733 |
+| TDEoD_HD_v30.xbe | TDEoD v28 | 28d56ce7498f5f65893e393f9270c38b |
+| TDWO_HD_v4_stretch.xbe | TDWO v2 | 3bb64de61ee1fed5691e3a0855772e4c |
+
+**D3D tiling finding (all three games):** at CreateDevice, D3D tiles the frame buffers (SetTile 0) and tiles plus Z-compresses the depth buffer (SetTile 1, flags 0x80000001, or 0x84000001 for 32-bit Z). It skips both when the width is 1920.
+- Skip sites:
+  - Halo, D3D 3925: 0x188BA8 and 0x188C6A
+  - TDWO, D3D 3925: 0x15A838 and 0x15A8FA
+  - TDEoD, D3D 5849: 0x1D0606 and 0x1D07AA
+- The 1920 pitch is already padded to a valid tile pitch: 0x2800 on 3925, 0x2000 on 5849.
+- Z-compression tag RAM is finite. Nouveau allocates 1 tag per 64B per memory partition. An 11MB 1080 depth buffer probably doesn't fit, which is likely why MS skipped 1920.
+- v10/v30/v4 tile at 1920 too. A hook on the depth SetTile clears the ZCOMPRESS bit (bit 31) when the pitch is above 0x1400, so 720p keeps stock Z compression.
+- TDWO v2 had forced tiling OFF in every HD mode (stub wrote 0xEB at 0x15A838 and 0x15A8FA). v4 turns it back on.
+
+**Per game:**
+- **Halo v10:** v9 fixes, plus the following.
+  - Triple buffering on all HD modes: CreateDevice wrapper at 0x3B829E, and the alias refresh at 0x7E7C0.
+  - 64MB table texture cache 0xF0 → 0xB4 (15MB → 11.25MB) at sites 0x2CAB2, 0x323EE, 0x32E77 and 0x33C1F. This pays for the 3rd 720p buffer.
+  - zc_hook at 0x3B82AE, called from 0x188CB7.
+- **TDEoD v30:**
+  - pp_hook at 0x10F50 sets DISCARD and BackBufferCount=1 for 720p and 1080i.
+  - The 64MB 720p game heap (table 0x10ECC) goes from 0x2B00000 to 0x2700000 (43 → 39MB). The stock heap is 50MB (XPhysicalAlloc at 0x2D1D1).
+  - zc_hook at 0x10F64, called from 0x1D0806 (LTCG: eax = index, ecx = pTile).
+- **TDWO v4:**
+  - Tiling restored.
+  - zc_hook at 0x10EB0, called from 0x15A947.
+  - 64MB 720p keeps 32-bit and the game's own triple buffering (0x10B8C is now a harmless store). The pool cut is 8MB (0x10AB0 and 0x10CF8).
+
+## Round 3: FPS + free-RAM overlay (Halo v11, TDEoD v31, TDWO v5)
+- **What's on screen:** a small black box in the upper-right corner with two rows.
+  - Top row (green): frames presented, averaged over each second.
+  - Bottom row (cyan): free physical RAM in MB, one decimal (kernel MmQueryStatistics.AvailablePages × 4KB).
+- **How it draws:** seven-segment digits made of D3D Clear() rectangles, drawn just before the frame flips.
+  - Clear ignores render state, textures and shaders, so the game's state caches are untouched.
+  - Cost is 3 Clear calls with about 25 tiny rects per frame. That's negligible on NV2A.
+  - Size and position scale from the device viewport: digit height = H/40, right margin W/32, top margin H/24. The same look at 480p, 720p and 1080i.
+- **Kernel calls:** KeTickCount (ordinal 156) and MmQueryStatistics (ordinal 181), found at runtime through the kernel export table. No import-table changes.
+- **Halo v11 (from v10):**
+  - Code at 0x3B8400. XSIMAGE grows to 0x3B8E00.
+  - Hook: call at 0x7EF85 (was `call 0x185670`) → ovl_present → draw → `jmp 0x185670`.
+  - Uses device [0x192390], viewport +0xB00, Clear 0x1830A0.
+- **TDEoD v31 (from v30):**
+  - Code at 0x2EA680. $$XSIMAGE grows to 0x1A00, flags 0x38 → 0x7.
+  - Hook: D3D Swap entry 0x1CCB20 (`53 56 8b 35 98 ac 1d 00` → `jmp gate`).
+  - The gate draws only when that Swap actually flips, using D3D's own frame-counter test:
+    - flags 0 → 5
+    - device[+8] & 0x4000 ? flags & 3 : flags & 4
+  - Why the gate: the per-frame function 0x13C4C0 calls Swap(2) first and Swap(4) last, and which one flips depends on the device mode. The gate is right in either mode and also covers boot/menu swaps. All 7 mode/flag cases were checked by running the gate in a 32-bit harness.
+  - Uses device [0x1DAC98], viewport +0xEE0, Clear 0x1CCCD0.
+- **TDWO v5 (from v4):**
+  - Code at 0x54B620. $$XSIMAGE grows to 0x1A00, flags 0x38 → 0x7.
+  - Hook: call at 0x10653C (was `call 0x156790`).
+  - Uses device [0x1633F0], viewport +0xB00 (virtual coords; D3D scales Clear rects), Clear 0x1559A0.
+- **Verification:**
+  - The overlay bytes were extracted from each built XBE and run in a 32-bit Linux harness with a fake device, Clear and kernel.
+  - Rendered output was checked at 1280x720, 1920x1080 and 640x480.
+  - Byte diffs against v10/v30/v4 show only the hook site, section header and size_image.
+
+### Reading the RAM number
+- It is free physical memory the kernel has not handed out.
+- **It cannot see unused space inside each game's own pools.** Those are counted as used the moment they're reserved:
+  - TDEoD: 50MB stock heap, 39MB on 64MB 720p.
+  - TDWO: 27MB pool, 19MB on 64MB.
+  - Halo: texture/geometry/sound caches.
+- What it does show:
+  - How much headroom is left on 64MB at 720p, worst case being the heaviest track or map.
+  - Whether 128MB consoles leave most of the upper 64MB idle.
+- If 64MB shows several MB free during the heaviest scene, that space can go back into a cache: Halo's texture cache, or the TD heap/pool.
+
+## Round 4: game-heap headroom readout (TDEoD v32, TDWO v6; these replace v31/v5)
+- **What's new:** a third overlay row (yellow): the **lowest free space the game's own heap has had since boot**, in MB.
+  - It only ever goes down.
+  - After playing the heaviest content, it is the amount that can safely be cut from the heap, minus a safety margin.
+- **TDEoD heap:** a stack allocator, object at 0x223188, vtable 0x1FA9E0, alloc 0x2D590.
+  - +4 current offset, +8 size, +0xC base, +0x14 peak offset.
+  - The game already tracks the peak itself (the "Max alloc: %dK" debug string).
+  - Readout = [0x223190] − [0x22319C]. Hidden until the heap exists ([0x223194] ≠ 0).
+- **TDWO pool:** two-ended stack allocator 0x10BD30.
+  - Base [0x220F74], size [0x18EDB0], bottom offset [0x220F78] grows up, top offset [0x220F7C] grows down.
+  - All other writes to those offsets are frees or resets: 0x969EF, 0x96AED, 0x96BC7, 0xBE327, 0x10BF80, 0x10C76E, 0x1105C6, 0x10698A.
+  - Both successful allocation paths exit through 0x10BDE3 (`8b c6 5e c3 90`, the 5th byte is padding). That exit is now a `jmp wo_track`, which records min(top − bottom) and then runs the original `mov eax,esi / pop esi / ret`.
+- **Overlay code:** the MB-row drawing is now a subroutine (row_mb). A Clear call is never issued with count 0, because count 0 would clear the whole viewport. Halo v11 keeps the earlier overlay (script saved as overlay_v11.py).
+- **Verified in the 32-bit harness:**
+  - TDEoD: 39MB heap with 31,000,000 bytes peak → shows 9.4.
+  - TDWO: three allocation states with 17/8/16MB free → shows 8.0. eax and esi come back correctly through the tracker.
+  - Byte diffs vs v30/v4 show only the hook sites, the last section and size_image.
+
+### Using the number
+1. On a **64MB** console at 720p, play the heaviest content:
+   - the longest or most detailed tracks
+   - full opponent fields
+   - split-screen, if the game has it
+   - menus → race → menus a few times
+2. Note the yellow number at the end. It resets on reboot.
+3. Next build: cut the 64MB heap/pool by (yellow − about 1.5MB margin).
+   - TDEoD: table 0x10ECC, currently 0x2700000.
+   - TDWO: pool cut at 0x10AB0 / 0x10CF8, currently 0x800000.
+4. Freed RAM only helps if something uses it.
+   - About 10MB more is roughly what double-buffered 1080i needs over today's triple-buffered 720p (24.9MB vs 14.7MB of colour + depth).
+   - A big enough headroom could make 1080i possible on 64MB for that game. Otherwise it becomes safety margin.
+
+## Round 5: fixes from the first hardware test (64MB console, 720p)
+**What the user saw:**
+- Halo v11: no boot.
+- TDEoD v32: black screen with music and working menus, then a freeze with heap headroom 0.0 and free RAM 9.3MB.
+- TDWO v6: menus work, but it freezes loading any track. Pool headroom was 2.3MB and free RAM 8.9MB.
+
+**Causes and fixes:**
+- **TDEoD black screen = v29's SwapEffect COPY → DISCARD.**
+  - D3D only enters "copy mode" (device flag +8 bit 0x4000) when MultiSample & 0x3000 or SwapEffect == COPY (0x1D0372..0x1D0390).
+  - The game's frame function 0x13C4C0 relies on copy mode: Swap(2 = BYPASSCOPY) switches to the display buffer, the game draws its own full-screen copy quad, then Swap(4 = FINISH) shows it.
+  - Under DISCARD there is no copy mode, so the quad never puts the frame on screen.
+  - **Fix:** 0x10D37 back to `a1 68 0e 01 00`. The game's own present params and copy path are restored in every mode, so v30's forced triple buffering is gone for TDEoD.
+- **TDEoD freeze = 64MB heap 39MB too small** (the overlay showed 0.0 headroom). Back to v28's 43MB (0x10ECC = 0x2B00000).
+- **TDWO track freeze = pool overrun.** 0x10BD30 calls the fatal error "xbox d3d heap overrun" (0x11000 → int3), and the 8MB 64MB pool cut caused it.
+  - Back to v2's 0x258000 cut (0x10AB0 / 0x10CF8).
+  - To afford 32-bit on 64MB: BackBufferCount = 0 (v3's stub, 0x10B8C `c7 43 0c 00000000`).
+- **Halo v12:** CreateDevice now goes through cd_hook2 at 0x3B8400.
+  - It forces BackBufferCount = 1 only when word [0x2CAB2] is still the stock 0x160. That word is written solely by the 64MB table, so 64MB stays double-buffered.
+  - The 64MB texture cache is back to 0xF0 (15MB, as in v8/v9).
+  - Everything else from v10 is kept, plus the overlay.
+- **Overlay:** blue now shows the **lowest** free RAM seen since boot, like the yellow row. Verified with changing readings in the harness.
+
+**Builds and diffs:**
+- TDEoD v33 vs your v28: overlay, Swap gate, and the 1080i-only tiling/Z-compression changes. The heap value and swap path are identical to v28.
+- TDWO v7 vs your v2: overlay, pool tracker, 64MB double buffer instead of R5G6B5, and the 1080i tiling.
+- Halo v12 vs v10: 64MB cache values, cd_hook2, overlay.
+
+## Round 6: hardware results and follow-ups
+**Measured on 64MB at 720p** (blue = lowest free system RAM, yellow = lowest game-pool spare):
+
+| Build | Result | Blue | Yellow | Verdict |
+|---|---|---|---|---|
+| Halo v12 | boots and runs | 0.5MB | n/a | No room for a third buffer on 64MB. That is why v11 would not start. |
+| TDEoD v33 | works | 5.1MB | 0.2MB | Heap is nearly full. |
+| TDWO v7 | works | 1.6MB | 2.3MB | Combined 3.9MB is not enough for a third 3.69MB buffer with any margin, so it stays double-buffered on 64MB. |
+
+**TDEoD v34:** 64MB heap 43MB → 45MB (0x10ECC = 0x2D00000). Expected readings: about 2.2MB heap spare and about 3.1MB system spare. One-byte diff from v33.
+
+**Halo scope, in progress:**
+- The cyan "angle tick" ladders are Halo's *multitexture overlays*, not normal HUD anchors. Chimera's widescreen code treats them as a separate path, and its notes say they are misaligned at widescreen too.
+- v8 draws the HUD inside a virtual 640×480 window via its wrapper at 0x10E52 around the 0xD35A0 calls, then stretches it.
+- The left ladder sits at about 2 × 93 = 186 HD. That is correct.
+- The right ladder sits at about 545 HD = about 273 virtual. It should be about 547 virtual (1094 HD). Something on its path uses a real-screen quantity.
+- Overlay geometry ends up in 0x69AB0 (via 0x5EAA0). That function converts pixels with the live bounds at 0x2FC6F4 and is HD-correct, so the bad position comes from the weapon-HUD caller.
+- Separate likely bug: the full-screen fade box at 0xD36D6 is a hard-coded 640×480 rect.
+
+## Round 7: triple buffering on 64MB, 60fps
+**TDWO v8 (TB_60), from v7:**
+- **64MB triple buffering:**
+  - 0x10B8C back to the "harmless" store, so the game keeps its own triple buffering.
+  - 64MB pool cut 0x258000 → 0x474000 (4.45MiB), giving a pool of 22.55MiB.
+  - Sizing from v7's minimums (pool 2.3, system 1.6): the third 720p buffer is 3.516MiB, and the even split leaves about 0.24MiB spare in each.
+- **60fps:**
+  - TDWO counts vblanks in a callback at 0x1063B0 (into [0x1F2D78]). Before Present, the loop at 0x10651F spins until that count reaches [0x18EE00].
+  - [0x18EE00] is 2 in races (written at 0x13091 and 0xD0747, so 30fps), 1 in menus (0xD042C), and 0 with the "noframelock"/"novblank" developer switches.
+  - Patch: 0x10651F `a1 00 ee 18 00` → `b8 01 00 00 00`, so it always waits one vblank (60fps with vsync).
+  - Timing is safe: the physics step 0x18D5CC is measured frame time, clamped to 0.0001–0.1s, and its minimum is disabled at 0x15BDC. Higher fps does not speed the game up.
+
+**TDEoD 60fps:**
+- Nothing to patch. Present interval is ONE, there is no frame-lock loop, and the timestep is measured: [0x28A278] = elapsed ms × 0.001, capped at 0.25.
+- Any 30 you see is GPU load. The game's copy-mode present makes it behave like double buffering.
+
+**Halo v13 (TB), from v10:**
+- **What actually went wrong in v10:** the 64MB table entries all describe one texture cache.
+  - Page count in 16KB pages: 0x2CA9C, 0x32353, 0x32388, 0x3238F, 0x323D8, 0x33C09.
+  - Page count minus 2: 0x3241A.
+  - High word of the byte size: 0x2CAB2, 0x323EE, 0x33C1F, and 0x32E77, which is the XPhysicalAlloc size in the boot memory map at 0x32E40.
+  - v10 changed only the byte size (15 → 11.25MB) and left 960 pages, so the cache manager overran its block. That is the likely cause of v11's no-boot.
+- **Fix:** all 11 entries set consistently to 11MB: 704 pages (0x2C0), 0x2BE, and bytes 0xB0.
+- **Expected free RAM on 64MB:** about 0.5 + 4.0 − 3.52 ≈ 1.0MB.
+- Triple buffering on every mode via v10's cd_hook. Overlay included.
+
+**Boot memory map (0x32E40, XPhysicalAlloc):**
+
+| Region | Size | Placement | Stored at |
+|---|---|---|---|
+| Game state | 0x345000 | phys 0x61000 | [0x2E2D14] |
+| Tag cache | 0x1600000 | phys 0x3A6000 (VA 0x803A6000) | [0x2E2D18] |
+| Texture cache | 0x1600000 stock / 15MB / 11MB | any, write-combined | [0x2E2D1C] |
+| (probably sound) | 0x400000 | any | [0x2E2D20] |
+
+## Round 8: TDEoD corrections and triple buffering (v35)
+**Corrections to earlier notes:**
+- **No full-screen copy happens.** The game calls Swap(2 = BYPASSCOPY), so D3D's copy/filter calls (0x1CBED0 / 0x1CBD40, gated by flags & 1 in 0x1CC6C0) never run.
+- **The quad in 0x13C4C0 is a fade overlay,** not a copy. Its colour is 0xFFFFFF or black with alpha = 255 − f(), and it is skipped when the alpha is 0.
+- **The stock game was double-buffered.** Its present params (0x13CDDD) are: BackBufferCount 1, MultiSample 0x1121, SwapEffect 3 (COPY), Interval 1.
+- v29/v30's "triple buffering" was only the DISCARD change (BackBufferCount was already 1), and that is what broke the picture.
+
+**v35 (from v34):**
+- 0x10D37 → the trampoline at 0x10F50, which now sets BackBufferCount = 2 and leaves SwapEffect at COPY.
+- D3D stores buffer count + 1 at [dev+0x1A10]. When it is 3, 0x1CC6C0 rotates the surface memory between the surface objects (it swaps their +4/+8 fields, 0x1CC6E3), so the game's cached surface pointers stay valid.
+- 64MB heap 45 → 43.75MB (0x2BC0000) to pay for the 3.52MiB buffer.
+- Expected from v33's minimums: about 0.95MiB heap spare and about 0.9MiB system spare.
+- 1080i on 128MB adds 8.3MB, which is fine there.
+
+## Round 9: Halo v13 no-boot, diagnosis builds
+**Halo init order** (0x56960): 0x7F140 → 0x32E40 (memory map: game state, tag cache pinned at phys 0x3A6000, texture cache, 4MB block) → 0x56A20 → … → 0x7FA10 → CreateDevice.
+- The frame buffers are allocated last, from whatever contiguous physical memory is left. Freeing 4MB in total does not guarantee a single 3.52MB hole.
+
+**Two remaining suspects:**
+- (a) The third buffer has no contiguous room, so CreateDevice fails.
+- (b) An 11MB texture cache is too small to boot.
+
+**v14 "TBauto":**
+- cd_hook3 sets BackBufferCount = 1 and calls CreateDevice itself, copying the 6 stdcall args.
+- On failure it sets BackBufferCount = 0 and tail-jumps to the real CreateDevice, so it retries as double-buffered.
+- The FPS digits show the result: green means triple buffering is active, orange means it fell back.
+- Harness-verified: both paths pass identical args, the stack balances, and the colour flag is set.
+
+**v14a:** same 11MB cache, double-buffered on 64MB (cd_hook2 gate), so it isolates suspect (b).
+
+## Round 10: results and TDEoD v36
+**Halo:**
+- v14 showed green FPS (the triple-buffered CreateDevice succeeded) and then froze. v14a (11MB cache, double-buffered) also fails.
+- Conclusion: an 11MB texture cache is too small for Halo. The workable minimum is somewhere between 11 and 15MB.
+- With 0.5MB free at 15MB, a third 720p buffer (3.52MB) would need the cache at or below about 12MB, so triple buffering on 64MB is not workable without other cuts.
+- Halo stays on v12: double-buffered on 64MB, triple on 128MB+.
+
+**TDEoD v35:** large FPS gain, but the intro XMV video stopped playing.
+- IntroPlayVideo (0x10B490) uses the XMV library plus its own thread. When it fails with ERROR_NO_SYSTEM_RESOURCES (0x5AA) it frees heap memory (0x2D750 on the heap at 0x223188) and retries, so video playback is sensitive to memory.
+- Likely cause, if the test was on 64MB: v35 left about 2.3MB less system RAM than v34.
+- Ruled out: the other CreateDevice path 0x13CCC0 is the dirty-disc screen (dx_bad_media_handler), not video.
+
+**v36 (from v35):**
+- The trampoline sets BackBufferCount = 2 only when byte [0x2D1D4] == 0x20. That is, the heap push imm at 0x2D1D1 is still the stock 0x3200000. The boot stub (0x10B6C) rewrites it only on 64MB.
+- 64MB heap 44MB (0x2C00000), double-buffered: about 1.2MB heap spare and about 4.1MB system spare by v33's numbers.
+
+## Round 11: 64MB-only experiments (the user's only console is 64MB)
+**TDEoD findings:**
+- In v35 the menu background XMV still plays; only the boot intro fails.
+- The intro plays while the game is still initialising, which is the moment with the least free memory.
+- 0x2D750 is only a heap debug dump. It does not lend memory to the video player.
+
+**TDEoD v37 = v35 with the 64MB heap at 43MB** (0x2B00000, the user's v28 value): 0.75MB more system RAM at boot than v35. The heap margin on tracks returns to about 0.2MB, as measured in v33.
+
+**Halo v15 = 64MB texture cache at 12MB, set consistently** (pages 0x300, pages−2 0x2FE, bytes 0xC0), plus v14's CreateDevice fallback (green = triple, orange = double).
+- Budget: 0.5 + 3.0 − 3.52 ≈ 0MB. This is expected to be at or over the limit.
+
+## Round 12: results; TDEoD v38 "heap loan" for the boot intro
+**Results:**
+- Halo v15 (12MB cache, triple) boots, then crashes after the intro videos. Halo 64MB triple buffering is not viable with the cache cut, so Halo stays on v12.
+- TDEoD v37 (43MB heap, triple): no intro. In game, blue 1.6 and yellow 0.2, which is v33's 5.1 minus the 3.52MB buffer.
+
+**TDEoD boot order** (main init 0x158AC0):
+1. Device setup at 0x158B1E (allocates the frame buffers).
+2. Heap 0x2AAA0 → 0x2D190 at 0x158B8A: XPhysicalAlloc(size, −1, 0x40, 4) at 0x16FC1F → heap init 0x2D480(base, size), with the base copied to [0x2375B0].
+3. … 0x118E0 → 0x11100 → IntroPlayVideo(edi = file) at 0x114D2 (logos.xmv) and 0x114DF (the second intro movie).
+
+**v38 = v37 + intro_wrap on both IntroPlayVideo calls:**
+1. If the heap offset [0x22318C] is still 0 (nothing allocated yet), XPhysicalFree the heap base (0x16FC8F, the same call the game's shutdown at 0x2D200 uses).
+2. Play the video.
+3. XPhysicalAlloc again with the original arguments, re-run init, and update [0x2375B0].
+- If the heap is already in use, the video runs exactly as before.
+- Harness-verified: both paths pass edi through, return the result in eax, preserve esi/ebx/ebp, balance the stack, and update both base fields.
+- **Risks:**
+  - Something touches the heap during the video (unlikely: the heap is empty and the main thread is blocked in IntroPlayVideo).
+  - The XMV player leaves a stray allocation, so the 43MB block cannot be re-allocated in one piece. The game would then crash right after the intro.
+
+## Round 13: TDWO v8 result → v9 / v8b
+**TDWO v8 (64MB triple + 60fps):** 60fps works. It crashed mid-race with blue 1.6 and yellow 0.2.
+- The yellow reading is the last successful pool minimum. The next allocation did not fit, which triggers the fatal "xbox d3d heap overrun" (0x11000 → int3).
+- So the pool's true peak is above what v7's sessions showed.
+- Budget, using v7's minimums: triple buffering needs pool spare ≥ 1.92MB, but the true v7 spare is below 2.11MB minus the failed allocation. On 64MB this is marginal or negative.
+
+**Builds:**
+- **v9 (DB_60) = v7 + the 60fps patch only.** Safe 64MB layout; one-instruction diff from v7.
+- **v8b (TB_60) = v8 with the pool cut 0x474000 → 0x3B4000.** That moves 0.75MB from system RAM back to the pool: about 0.95 pool spare and 0.85 system at the v8 crash point.
+- **Possible later fix: "pool spill".** On overrun, take the allocation from free system RAM instead of halting, and free the spilled blocks when the pool resets (0x106966). This would make triple buffering on 64MB robust.
+
+## Round 14: Halo v16, triple buffering on 64MB via the sound cache
+**Halo's fourth boot allocation** ([0x2E2D20], 4MB) is the **sound cache**: cache manager 0xA6A40 with 0x400 pages of 4KB (shift 12) and 0x200 entries, set up at 0x32CD0. Its size appears only at:
+- 0x32D0E: page count 0x400.
+- 0x32E8A: XPhysicalAlloc size 0x400000.
+- 0x288B5: range check `add ecx,0x400000`.
+- 0x33ED0 also returns 0x400000, but nothing references it (dead code).
+
+**Why the earlier attempts failed:**
+- v14a (11MB texture cache, double-buffered, plenty of free RAM) did not boot, so 11MB is below Halo's minimum texture cache.
+- v15 (12MB, triple) at about 0MB spare probably just ran out of RAM.
+
+**v16 (64MB only; 128MB is unchanged):**
+- Texture cache 13MB: pages 0x340, pages−2 0x33E, bytes 0xD0.
+- Sound cache 2MB: three new entries appended to the 64MB table at 0x10FEE (32D0E ← 0x200, 32E8C ← 0x20, 288B7 ← 0x20), with the table loop count at 0x10DD3 raised from 0xB to 0xE.
+- Triple buffering with the cd_hook3 fallback.
+
+**Budget:** 0.5 + 2 + 2 − 3.52 ≈ 1MB spare.
+
+**Risks:**
+- 13MB may still be below the texture minimum (between 11 and 15).
+- A sound larger than 2MB could not load. Watch for missing or cut-off sounds in big fights.
+
+**Intro video:** Bink buffers are freed after playback, and the Bink code sections total only about 168KB. Dropping the intro would barely help, so it is left in.
+
+## Round 15: results and Halo v17 / v17b
+**Results:**
+- Halo v16 (13MB texture, 2MB sound) gives a black screen at boot. Before v16 the boot problem was suspected to be the texture cache; this time the likely cause is the 2MB sound cache.
+- TDWO v8b crashed while loading a different race. The readings stuck at 2.9/2.9 because nothing is drawn during loading, so the overlay cannot sample at that moment.
+- TDEoD v38: still no intro (the heap is probably already in use by then). In game, blue 1.6 and yellow 0.2.
+
+**Halo builds (64MB only, triple with fallback):**
+
+| Build | Texture | Sound | Expected spare |
+|---|---|---|---|
+| v17 | 13MB | 3MB (pages 0x300, alloc/range high word 0x30) | ≈ 0MB |
+| v17b | 12MB (pages 0x300, pages−2 0x2FE, bytes 0xC0) | 3MB | ≈ 1MB |
+
+Reading the outcomes:
+- If neither boots, a 3MB sound cache is too small.
+- If only v17 boots, 12MB textures are too small.
+
+## Round 16: Halo's video player steals from the texture cache
+**Results:**
+- v17 (13MB texture, 3MB sound) boots and then crashes during the intro.
+- v17b (12MB texture, 3MB sound) does not boot.
+
+**Why:** the Bink player 0x2CAE0 (eax = file; used for intro.bik, attract1–3.bik and credits.bik) takes 4MB, or 16MB when flag 0x80 is set, from the top of the texture cache before each video.
+- The size goes into [0x2E3248]. The steal happens through 0x32400, the same code that holds the "pages−2" constant.
+- The debug string at 0x1F4BD8 says exactly that ("bink failed to … steal some … memory from the … texture cache").
+- With a texture cache of 11–13MB, what is left during the video is too small. This likely explains v14a, v15, v16 and v17b as well, not only the sound-cache cuts.
+
+**Patch:** 0x2CB1A `0f 84 f9 02 00 00` (je disabled-exit) → `e9 fa 02 00 00 90` (always take it).
+- The exit at 0x2CE19 (pop edi / pop ebx / add esp,0x20 / ret 4) matches the stack at that point.
+- Callers check the handle at [0x2E3198] (0 means no video).
+- Effect: no intro, attract-mode or credits videos.
+
+**Builds (64MB, triple with fallback):**
+
+| Build | Texture | Sound | Expected spare |
+|---|---|---|---|
+| v18 | 11MB (v13 entries) | stock 4MB | ≈ 1MB |
+| v18b | 13MB | 2.5MB (pages 0x280, high word 0x28) | ≈ 0.5MB |
+
+## Round 17: Halo v18 works; v19
+**v18 (videos off, 11MB texture cache, 4MB sound, triple):** works on 64MB, blue 3.6MB.
+- The old 0.5MB minimum included the Bink player's own memory.
+
+**v19 = v18 with the 64MB texture cache back to 13MB:** about 1.6MB spare and less texture pop-in.
+
+**Particles and lights, findings for a possible next step:**
+- **Particle pools** (created with 0x31E00 at 0x108D9F onward): particle 0x400 entries × 0x70 bytes; particle systems 0x40 × 0x158; particle system particles 0x200 × 0x80.
+  - Elsewhere: contrail 0x100 and contrail points 0x400 (0x116A50), glow particles 0x200 (0x993FD), lights 0x380 × 0x7C (0x92784), light volumes 0x100.
+  - Pool caps do not help the assault-rifle dip: it never approaches those counts.
+  - Changing pool sizes also changes the game-state layout, which could break checkpoint saves.
+- **Likely cost of the AR dip:** the muzzle-flash dynamic light (extra environment diffuse and specular passes per light) plus large additive sprites close to the camera (fill rate at 720p).
+- **Possible approaches:**
+  - Skip the specular pass for short-lived weapon lights.
+  - Clamp the on-screen size of particles drawn very close to the camera.
+  - `render_lights` (hs command at 0x1EBD38: name 0x226A28, eval 0xEBE50) turns all dynamic lights on or off. That is too blunt.
+
+## Round 18: scope-ladder hunt (diagnostic build v20_DIAG)
+**What static analysis established:**
+- The HUD is drawn inside v8's virtual 640×480 window: the render-window function 0x5D820 at 0x5D8D8 → 0x10E52 → 0xD35A0, mostly through indirect calls.
+- **0x79420(params, verts)** is the HUD/menu bitmap and overlay quad drawer: stdcall with 2 args.
+  - Vertices are 4 × {x, y, u, v, colour} with a 0x14-byte stride.
+  - Pixels are converted to screen coordinates through the live (virtual) bounds at 0x2FC6F4.
+  - Screen-anchored maps are blended in the vertex shader (flags at params+8/9/A → constants). Both are correct under v8's stretch.
+  - Callers: 0x2CF86, 0x62752, 0xD1EB4 (inside D19A0, the clipped-rect bitmap helper), 0xD6673 (D6500), 0xD6869 (D6690), 0xD6A29 (D6880, the rotated loading spinner), 0xE12C9, 0xE14DC, 0x11A38D.
+- 0x69AB0 is the text/glyph path (callers 0x5EC3D and 0x5EE05 only).
+- **Side finding:** several 3D effect routines upload a hard-coded screen half-size (320.0, 240.0) as a vertex-shader constant (register −84 via 0x183F90): 0x68857 (fn 0x678D0), 0x75F46 (0x75C10), 0x764FE (0x76200), 0x7DA4E (0x7D490). v8 never updated these for HD. Not yet acted on.
+
+**v20_DIAG (from v19):**
+- 0x79420 `sub esp,0xC0` → `jmp quad_probe`.
+- The probe looks for a narrow (< 24px), tall (> 40px) quad with its left edge between 230 and 310 virtual px, where the misplaced ladder sits.
+- It records the return address into its caller, plus the next stack value that follows an E8 call (the caller's caller).
+- While captured, the overlay's green row shows the first address and the blue row the second (ignore the ".0").
+- Harness-verified: the ladder-like quad is captured; the left ladder and wide quads are ignored; the call returns normally.
+
+## Next ideas (not done yet)
+- Halo: put the scoreboard path inside the virtual window.
+- Use the overlay to measure the 64MB free-RAM minimum per game, then give the spare back to the caches.
+- Instrument pool high-water marks for TDEoD's heap and TDWO's pool. Only this shows how much of each pool is actually used.
+- 16-bit depth buffer for the TD games on 64MB. Saves about 1.8MB at 720p, at a cost of z-fighting at distance.
+
+## Round 19: Halo v20b (diag + HD effect constants), TDWO v8d, TDEoD v37b
+**Halo v20b_DIAG (from v19):**
+- CreateDevice hook now also writes the real half-resolution into the eight hard-coded 320/240 vertex-shader constants (X: 0x6885E, 0x75F4A, 0x76502, 0x7DA52; Y: 0x6886F, 0x75F52, 0x7650A, 0x7DA5E), with CR0.WP cleared. 720p → 640/360, 1080i → 960/540. These feed the effects that sample the back buffer (camo, distortion).
+- The quad probe at 0x79420 now records the latest quad that covers virtual x=272, is at most 96 wide and more than 40 tall, and skips the UI-widget renderer (0xD3250–0xD35A0).
+- Harness: triple → fallback double, stack balanced, constants 640.0/360.0 at 1280×720; probe accepts/rejects all five test cases correctly.
+
+**TDWO v8d = v8b with the 64MB pool cut 0x3B4000 → 0x2B4000** (0x10AB0 and 0x10CF8): +1MB pool, −1MB system RAM. Estimate at v8's crash point: pool spare about 1.95MB, system about −0.15MB. Watch blue.
+
+**TDEoD v37b = v37 with the 64MB heap 0x2B00000 → 0x2B40000** (0x10ECC): +0.25MB heap. Expected in game: blue about 1.35, yellow about 0.45.
+
+**TDWO v8e = v8d with the 64MB pool cut 0x2B4000 → 0x1F4000** (0x10AB0 and 0x10CF8): another +0.75MB pool / −0.75MB system RAM, 1.75MB more pool than v8b in total. Two-byte diff from v8d.
+
+**TDWO v8f = v8e with the 64MB pool cut 0x1F4000 → 0x134000** (0x10AB0 and 0x10CF8): another +0.75MB pool / −0.75MB system RAM, 2.5MB more pool than v8b in total. Two-byte diff from v8e.
+
+## Round 20: Halo v21 (+0.75MB texture cache), v21_DIAG (multitexture probe); TDWO v8f works
+- **TDWO v8f works** (user confirmed): pool cut 0x134000, 2.5MB more pool than v8b, triple buffering at 60fps on 64MB.
+- **Halo v21 = v19 base + 64MB texture cache 13 → 13.75MB** (pages 0x340→0x370, pages−2 0x33E→0x36E, size high word 0xD0→0xDC in all 11 table entries), plus the HD effect-constant fix from v20b, without the probe. Harness: triple→double fallback, constants 640/360, overlay draws.
+- **v20b probe result:** zoomed in, the counter never changed, so the ladder quads don't match "contains x=272, ≤96 wide, >40 tall". The pause-menu hit was 0xD1EB9 / 0xA9F24 (menu path).
+- **Ladder code path (static):**
+  - Static element draw 0xE1830: the element bitmap goes through 0xE1590 → 0xE1320 → 0x79420 (caller 0xE14E1), then each multitexture overlay ([elem+0x58] count, [elem+0x5C] array, stride 0x1E0) goes through anchor 0xE07A0 → overlay draw 0xE0A30 → 0x79420 (caller 0xE12CE).
+  - Anchor 0xE07A0 uses the render-camera bounds at 0x2FEBBC (viewport) and 0x2FEBC4 (window).
+  - 0xE0A30 builds the vertices as anchor + round(rotate(local) × scale), and evaluates the map sources (player pitch via fpatan, etc.).
+- **v21_DIAG:** the probe at 0x79420 keeps, per frame, the multitexture quad (caller 0xE12CE) with the largest min-x.
+  - Green = 1000000 + minx×1000 + maxx; blue = 1000000 + miny×1000 + maxy, in virtual pixels clamped to 0..999.
+  - Cleared every frame (DIAG_CLEAR). Normal FPS shows when no multitexture quad is drawn.
+  - Harness checked all four cases.
+
+## Round 21: Halo v22_DIAG (performance), Windows patcher v1
+**Halo v22_DIAG = v21_DIAG + two performance changes** (both harness-checked):
+- **Muzzle-flash lights, environment specular pass skipped.**
+  - The diffuse light loop is 0x93C00 and the specular loop is 0x93DD0; the specular loop already skips lights whose tag has the "no specular" flag (bit 1).
+  - Hook at 0x93E74 (spec_gate) also skips lights whose tag duration (+0xF4, in ticks) is above 0 and at most 8 ticks (≈0.27 s). Diffuse lighting is unchanged.
+- **Particle size cap.**
+  - The particle renderer is 0x59D80. Projected size = [0x2FED6C] / depth × radius × 2.
+  - Hook at 0x5A30E (pclamp) shrinks a sprite so its diameter/depth ratio is at most 0.75 (about 3/4 of the screen height). It only affects sprites right in front of the camera.
+
+**Windows patcher v1** (PowerShell WinForms, no install; data in games/*.json):
+- Input is the retail XBE only, recognised by MD5. Already-patched builds are recognised and refused.
+- Each option is a byte diff against retail. All combinations were checked against the real build pipeline (4 for TDEoD, 8 for TDWO), and the GUI checks the result's MD5 before saving.
+- **TDEoD:**
+  - HD = v37b base. HD + overlay is byte-identical to TDEoD_HD_v37b.
+- **TDWO:**
+  - HD = v8f base with the stock vblank wait.
+  - The new pool routine at 0x10EC8 is called from the stub at 0x10AA1. It cuts 0x134000 on 64MB (low-memory config) and adds 8MB on 128MB+.
+  - 60fps = 0x10651F.
+  - HD + 60fps + overlay = v8f plus the pool routine.
+
+## Round 22: Halo v23_DIAG — scope ladder window fix
+- **v21/v22 probe result:** the rightmost multitexture quad is drawn from entering the level onward, with or without zoom.
+  - Its coordinates are x 541–549, y 139–395 in the 640×480 HUD space, which is exactly where the right ladder belongs (1082–1098 at 720p).
+  - On screen it appears at about 545 real pixels: the quad is drawn with the real 1280-wide window rect instead of v8's virtual 640×480 one.
+- **Window rect:** set by 0x800E0 (copies 0x258 bytes into 0x2FC6C0). Callers: 0x5D2E0 (just before the v8 HUD wrapper), 0x5D3BC, 0x5D4C6, 0x5DCB6, thunk 0x62680, and 0xBC724. 0x79420 is stdcall(params, verts), ret 8.
+- **v23_DIAG fix:**
+  - The hook at 0x79420 (hud_quad) checks the caller. When it is in 0xD0000–0xE3000 (HUD/interface code) and the window rect is wider than 640, it sets v8's virtual rect (same formula as 0x10E52, screen bounds 0x1F8C5C) for that call only, then restores it.
+  - Non-HUD callers and rects already virtual are untouched.
+- **v23_DIAG diagnostics:**
+  - hud_wrap at 0x10EB4 marks when code is inside v8's wrapper.
+  - Green = 1000000 + 100000 (if inside the wrapper) + number of HUD quads fixed this frame.
+  - Blue = first caller outside the HUD module.
+- **Harness:** HUD caller with real rect → body sees 640×480 and the rect is restored; virtual rect and non-HUD callers are untouched; stack balanced; wrapper flag works. Also includes the v22 perf hooks, the 13.75MB texture cache and the HD constants.
+
+## Round 23: Halo v24_DIAG — 14.25MB texture cache, videos back on
+- 64MB texture cache 13.75 → 14.25MB (pages 0x390, pages−2 0x38E, high word 0xE4).
+- Videos back on: 0x2CB1A restored to `0f84f9020000`.
+- **intro.bik** (caller 0xD1EF9, flags 0xE6) uses flag 0x80: a 16MB steal from the texture cache and a 12MB Bink I/O buffer (0x1B71A0). That can never fit in a 14.25MB cache, and it is why v17 crashed in the intro.
+  - On 64MB only, a new table entry (0xD1EFA → 0x0066; loop count at 0x10DD4 is now 12) makes the intro use the same 4MB mode as the attract videos and credits.
+  - 128MB+ keeps the stock 16MB mode.
+- **Expected:** about 0.35MB spare outside videos (v21 ≈ 0.85MB minus 0.5MB), before Bink's own system-RAM use during a video. Tight.
+- Otherwise identical to v23_DIAG (HUD window fix, perf hooks, HD constants).
+
+## Round 24: Halo v24 works (memory); v25 narrows the HUD fix to the ladder quads
+- **v24 on hardware:**
+  - Videos play, including the intro in 4MB mode; the game runs; 0.4MB RAM free.
+  - Zoomed in, both ladders now line up, but the rest of the weapon/unit HUD is wrong: the shield bar is gone and the ammo icons moved onto the hint text.
+- **v24 counter:**
+  - Green 10000xx: 23–30 HUD quads per frame are drawn **outside** v8's wrapper, with the real rect.
+  - Blue 0xE342C / 0xE3406: the weapon/unit HUD driver just above 0xE3000, outside v8's wrapper.
+- **Conclusion:**
+  - That HUD pass already lays its quads out in real pixels.
+  - Only the multitexture overlays (0xE0A30 → 0x79420, caller 0xE12CE, i.e. the scope ladder) are laid out in 640×480 units: the right ladder's quad was at x 541–549.
+- **v25 = v24 base** (14.25MB textures, videos on, intro in 4MB mode on 64MB) + HD constants + perf hooks + hud_quad, which now only fixes caller 0xE12CE when the rect is wider than 640. No diagnostics: the normal FPS/RAM overlay is back.
+- **Harness:** multitexture + real rect → drawn with 640×480 and the rect restored; element bitmap + real rect → untouched; multitexture + virtual rect → untouched.
+
+## Round 25: Halo v26 — per-ladder fix and chapter titles
+**v25 photo** (scale fixed with the overlay box's right edge = 1248 px and the scope mask centre = 640):
+- Scope view: real x 275–1005.
+- Right ladder (forced 640×480): ≈ 1080, correct.
+- Left ladder (also forced, since it is a multitexture quad too): ≈ 385, about 2 × its raw x ≈ 190.
+- In v21 (no fix) the left ladder sat at about 186 and looked right. So the **left ladder's x is already in real pixels**, while the **right ladder's x is in 640 units** (raw 545 = 1090 / 2).
+- **y is in 480 units for both:** v25's ×1.5 lined both up with the scope view.
+
+**v26 hud_quad** (caller 0xE12CE with a real rect wider than 640):
+- Top = 0 and bottom = v8's virtual height (480) in every case.
+- Width: if all four vertex x ≥ 320.0 (right ladder), v8's virtual width (640); otherwise the real width is kept (left ladder).
+- **Result:** left ladder x ≈ 186–194, right 1082–1098, both y 208–592: symmetric about 640, flanking the scope view.
+
+**Chapter titles** ("Truth and Reconciliation" landed mid-screen instead of in the bottom-right letterbox bar):
+- The cinematic pass (0x11A3A0) draws its letterbox bars in real px from 0x2FEBBC, which is fine.
+- The title text goes through 0x5EAA0 (stdcall 3 args, eax = bounds) at 0x11A86A, with the title's 640×480 bounds (+0x28 in the title block, or default [[0x2E4594]+0x2DC]) but the real window rect.
+- New title_text hook: when the rect is wider than 640, it sets v8's virtual rect for that one call and restores it afterwards.
+- **Harness:** the renderer sees 640×480; args, eax and the return value pass through; the stack is balanced; the rect is restored; an already-virtual rect goes straight through.
+
+**v26 = v24 base** (14.25MB textures, videos, intro in 4MB mode) + HD constants + perf hooks + HUDFIX2 + TITLEFIX, with the normal FPS/RAM overlay.
+
+## Round 26: Halo v27 — ladders at native size next to the reticle
+**v26 photo and user feedback:**
+- The ladders should sit right by the scope reticle's black side bars, not out at the scope window's edges.
+- The arrows should line up vertically with the reticle line.
+
+**Why:**
+- The weapon-HUD pass draws at native pixel size around the screen centre (the reticle bars are about ±182 px from centre at 720p).
+- The ladders' 640×480 design positions are about ±225 from centre (R 541..549, L ≈ 91..99), with y 139..395.
+- So the right placement is a translation, not a stretch: x' = x640 + (W/2 − 320), y' = y + (H/2 − 240), drawn 1:1.
+- The left ladder arrives with its position doubled (raw left edge ≈ 186–194) but its width unchanged (about 8–10 px in the v26 photo), so it is shifted by −minx/2 instead of halved.
+
+**v27 hud_quad** (caller 0xE12CE with a rect wider than 640):
+- Copies the 4 vertices to its own buffer (the caller's buffer is untouched), applies the shift above, and draws with the real window rect.
+- **Harness at 720p:** right ladder x 861–869, left ladder 413–421, y 259–515 (centre 387, near the reticle line).
+- **Harness at 1080i:** right ladder 1181–1189, y 439–695.
+- Inside v8's HUD pass (virtual rect) the hook is untouched; stack balanced.
+
+Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, perf hooks, title fix).
+
+## Round 27: v27 on hardware
+- **Chapter titles:** confirmed working (bottom-right letterbox bar).
+- **Ladders:** now next to the reticle's black bars, the correct x placement.
+- **"Sitting low":** in the v27 close-ups (2× zoom, looking steeply down at the ground):
+  - The arrow is about 56–65 native px below the crosshair line; the ladder centre is about 20–24 px below it.
+  - In v26 (10×, looking down less steeply) the arrow was about 47 px below the line, on a ladder drawn ×1.5 taller.
+  - Converted back to 640×480, the arrow lands at a different height in the two photos (about 283 vs 317). That fits an arrow that moves with the player's pitch (Halo's multitexture maps can be driven by player pitch).
+- **Next:** check with the player looking level at the horizon before shifting anything. If the arrows still sit low when looking level, raise the ladders by that amount; the y offset is mt_ty in HUDFIX3.
+- **v28** (user: still low when looking level): the ladders are raised 58 native px (`sub eax,240` → `sub eax,298` in the ty calculation; a 2-byte change from v27). At 720p, y is now 201–457; at 1080i, 381–637.
+- **v28 on hardware:** too high. The target is equal ticks above and below the reticle's black bars, i.e. the ladder centre on the bar centre (the reticle line).
+  - v27 (lift 0): ladder centre 20–24 px below the line.
+  - v28 (lift 58): about 42 px above it.
+- **v29:** lift 19 (`sub eax,259`). At 720p the ladders are at y 240–496 (centre 368); at 1080i, 420–676. A 1-byte change from v28.
+
+## Round 28: v29 confirmed; Windows patcher v2 (Halo added, edit patched XBEs)
+- **Halo v29:** confirmed on hardware (ladders centred on the reticle bars; titles correct).
+- **Patcher data format 2** (scripts/build_patcher2.py):
+  - Every option is a set of byte groups with original and new bytes. A group lists the options that need it; bytes shared by several options must have identical values (e.g. the grown section header).
+  - Appended section bytes are compared against zeros, so options don't collide in the appended area.
+  - Verified for every combination: build output, detection of each option from its unique bytes, and reversal back to the exact retail MD5. The Python mirror of the GUI logic checked all 144 transitions (any state → any state) for Halo, TDEoD and TDWO.
+- **Halo patcher layout** (fixed, so options compose):
+  - $$XSIMAGE is grown to 0x3B9C00 with flags 7 whenever any option is on.
+  - HD code at 0x3B8400 (0x2CA bytes): the CreateDevice hook with HD constants and triple buffering with fallback, the ladder fix (HUDFIX5) and the title fix.
+  - Perf code at 0x3B8800; overlay at 0x3B8900.
+  - The HD option = retail → v24 base (v8 + 64MB table at 14.25MB texture cache + videos + intro 4MB mode + earlier HUD/D3D fixes) + that code.
+  - The orange "double-buffer fallback" FPS colour is dropped, so the overlay is independent of HD.
+  - The all-on build is not byte-identical to v29 (code relocated). Harness-checked: overlay, CreateDevice (constants 640/360, triple → double), ladders (L 413–421, R 861–869, y 240–496), titles, lights and particles.
+- **GUI v2:**
+  - Opens a retail XBE (defaults ticked) or a patcher-made XBE (detected patches ticked).
+  - Unticking removes a patch; nothing ticked restores the original.
+  - Shows "(will be added / removed)" next to each change, verifies the MD5 before writing, and backs up an overwritten file as .bak.
+  - Older test builds are recognised by MD5 and the user is told to pick the original.
