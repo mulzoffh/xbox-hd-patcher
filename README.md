@@ -1,7 +1,7 @@
 # Xbox HD Patcher
 
-A small Windows tool that adds (or removes) HD and performance patches on original Xbox
-game executables (`default.xbe`) from a checklist.
+By mulzoffh. A small Windows tool that adds (or removes) HD and performance patches on
+original Xbox game executables (`default.xbe`) from a checklist.
 
 - **HD modes with memory auto-detect.** The patched game checks the console's memory every time
   it starts: 720p with sizes tuned for 64MB consoles, 1080i and larger buffers/caches on
@@ -11,6 +11,8 @@ game executables (`default.xbe`) from a checklist.
   untick any of them to take it out again, or untick everything to get the original XBE back.
 - **Verified output.** Every combination of options is checked against a known-good file
   (MD5) before anything is written.
+- **English, Spanish and Portuguese (Brazil).** The window starts in the Windows language
+  when available; switch it with the **Language** box.
 
 The patcher never contains or downloads a game: you need your own original `default.xbe`.
 
@@ -18,9 +20,10 @@ The patcher never contains or downloads a game: you need your own original `defa
 
 | Game | Options |
 |---|---|
-| Halo: Combat Evolved (NTSC) | HD modes + memory auto-detect, performance tweaks, FPS/RAM overlay |
+| Halo: Combat Evolved (NTSC) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay |
 | Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
+| Forza Motorsport | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
 
 Details of what each option changes, per console memory size, are shown in the patcher
 window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).
@@ -45,7 +48,7 @@ If Windows blocks the script: right-click the `.bat` and `.ps1` files > Properti
 |---|---|
 | Green | Frames per second |
 | Blue | Lowest free system RAM since boot (MB) |
-| Yellow | Lowest free game heap / graphics pool (MB, Test Drive games) |
+| Yellow | Test Drive games: lowest free game heap / graphics pool (MB). Forza: free system RAM now (MB) |
 
 ## How it works
 
@@ -62,6 +65,8 @@ patcher:
 Technical notes on the patches (addresses, hooks, memory budgets) are in
 [`docs/technical-notes.md`](docs/technical-notes.md).
 
-## Adding a game
+## Adding a game or a language
 
-Drop a new `<game>.json` into `XboxHDPatcher/games/`; the patcher picks it up automatically.
+Drop a new `<game>.json` into `XboxHDPatcher/games/`, or a new `<code>.json` into
+`XboxHDPatcher/lang/` (same keys as `es.json`); the patcher picks it up automatically.
+Game files can carry translated option texts in their `text` section.

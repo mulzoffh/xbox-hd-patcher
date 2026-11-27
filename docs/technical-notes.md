@@ -610,3 +610,36 @@ Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, 
   - The lower 64MB is left for the frame buffers (allocated later at CreateDevice) and the game.
 - Harness-tested: on 64MB nothing is preallocated; on 128MB it takes the largest block that fits, or falls back to 35MB.
 - All 144 patcher state transitions were checked with a Python mirror of the GUI logic.
+
+## Patcher v4
+**Halo: 60 FPS split from HD.**
+- The 60 fps interpolation module from the v8 base lives at 0x3B5000–0x3B6588 (code + data; BSS up to 0x3B8000). It is entered from 4 call sites:
+  - 0xBCC52 → 0x3B5045;
+  - 0xBD978 → 0x3B5027;
+  - 0xFAB12 → 0x3B5000;
+  - 0xFAB5E → 0x3B500D.
+- 0xBD8CB `jg` → `jmp` in the main loop (0xBD480) makes the game render on every pass, not only after a 30 Hz tick. Without it, the stock loop is the 30 fps lock.
+- There are no references between the module and the HD code (0x10CD0 stub, 0x3B8000+), in either direction.
+- The HD option's base is v24 with those 5 sites restored and the module zeroed. v3 saves are byte-identical to v4's HD + 60 FPS combinations.
+- Option order is HD, 60 FPS, performance tweaks, overlay. The only shared bytes are the section header (vsize/rsize/flags/image size, same values).
+
+**Test Drive: XBE init flag 0x4 (limit to 64MB) cleared by the HD option** (0x5 → 0x1, like Halo).
+- Both stubs already patch the kernel's contiguous-memory clamp (0x3FDF → 0x7FCF) on 128MB+.
+- v3 files with HD ticked are listed as known older builds.
+
+**Forza Motorsport** (retail MD5 1fcc446a313ebb89b4a6ec0f3b3d74df; v2k features without the diagnostics).
+- The last section is grown to 0x632000 (flags 7):
+  - HD code at 0x630000 (0x95A bytes);
+  - 60 FPS at 0x630C00;
+  - overlay at 0x630D00 (0x1060 bytes).
+- HD:
+  - renderer max width 0x62825 640 → 1280;
+  - car texture budget 0x30B698 0x999998 → 0x4CCCCC (both restored at boot on 128MB+);
+  - 16 hooks (mode picker, post-device, RT scale, resolve, push buffer, c66, video overlay, font matrix rows, resource heap, frame buffers, depth tiling);
+  - XBE entry → fz_entry;
+  - init flag 0x4 cleared.
+- 60 FPS: fz_dt at 0x92D4F, swap interval [0x554944] 2 → 1, 0x30B871 NOPed (keep the measured time step), race start 0x22C004 mode 1 → 3.
+- Overlay: present call at 0x1DB6EE → fz_present (yellow row = free system RAM now).
+- The patched game sites are exactly those of the tested v2k build.
+
+**Languages.** English is built into the script. `lang/<code>.json` = {code, name, strings}. Game files carry `text.<code>.memory` and `text.<code>.options.<id>.{label, info}`. All data files are ASCII (\u escapes), so Windows PowerShell 5.1 reads them whatever the system code page. The chosen language is saved in `language.txt` next to the script.

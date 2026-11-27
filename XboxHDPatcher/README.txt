@@ -1,5 +1,5 @@
-Xbox HD Patcher v3
-==================
+Xbox HD Patcher v4 by mulzoffh
+==============================
 
 What it does
 ------------
@@ -7,9 +7,13 @@ Adds or removes the HD and performance patches on a game's default.xbe, using a
 checklist. The console's memory (64MB / 128MB / 256MB) is detected by the patched
 game each time it starts, so one patched XBE works on every console.
 
+The window is available in English, Spanish and Portuguese (Brazil). It starts in
+the Windows language when available; change it with the Language box at the top.
+
 How to use
 ----------
-1. Unzip this folder anywhere on your PC (keep the "games" folder next to the script).
+1. Unzip this folder anywhere on your PC (keep the "games" and "lang" folders next to
+   the script).
 2. Double-click "Start Xbox HD Patcher.bat".
 3. Click Browse... and pick a default.xbe. It can be:
      - the ORIGINAL retail XBE (the recommended patches start ticked), or
@@ -25,10 +29,11 @@ Supported games
 ---------------
 Halo: Combat Evolved (NTSC)
   - HD modes + memory auto-detect
-      64MB:   720p, 60 FPS, triple buffering (falls back to double if it does not fit),
+      64MB:   720p, triple buffering (falls back to double if it does not fit),
               texture cache 14.25MB, videos on (intro in the smaller 4MB video mode).
       128MB+: 1080i if enabled in the dashboard (otherwise 720p), larger caches.
       Widescreen HUD and menus, scope ladders and chapter titles in the right place.
+  - 60 FPS (frames interpolated between the game's 30 Hz ticks; game speed unchanged)
   - Performance tweaks (muzzle-flash lights without the shine pass, near-camera particle cap)
   - FPS / RAM overlay
 
@@ -47,25 +52,46 @@ Test Drive: Off-Road Wide Open
   - 60 FPS
   - FPS / RAM overlay
 
+Forza Motorsport
+  - HD modes + memory auto-detect
+      64MB:   720p, car texture budget 4.8MB smaller to fit the HD frame buffers.
+      128MB+: 1080i if enabled in the dashboard (otherwise 720p), stock texture
+              budget plus 16MB more texture memory in the upper 64MB.
+              (Tested in xemu only so far.)
+      Menus, HUD, text and videos scaled from 640x480 to the full screen.
+  - 60 FPS (measured time step, game speed unchanged)
+  - FPS / RAM overlay
+
 HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard.
 
 Overlay colours
 ---------------
   green  = frames per second
   blue   = lowest free system RAM since boot (MB)
-  yellow = lowest free game heap / graphics pool (MB, Test Drive games)
+  yellow = Test Drive games: lowest free game heap / graphics pool (MB)
+           Forza: free system RAM right now (MB)
 
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
 
+Changes in v4
+-------------
+  - Forza Motorsport added.
+  - Halo: 60 FPS is its own option (it used to be part of HD). Halo files saved by
+    v3 open with both HD and 60 FPS ticked.
+  - Test Drive games: the HD option also clears the XBE's 64MB-limit flag, so
+    128MB / 256MB consoles give the game their full RAM. Test Drive files saved by
+    v3 with HD ticked are recognised as older builds: open the original XBE and
+    patch it again.
+  - Window in English, Spanish and Portuguese (Brazil).
+
 Changes in v3
 -------------
   - Off-Road Wide Open: graphics pool +0.25MB on 64MB; much larger pool on 128MB+.
-    Files saved by v2 with HD ticked are recognised as older builds: open the
-    original XBE and patch it again.
 
 Updating
 --------
-New games and options come as new files in the "games" folder; replace the folder
-(or the whole patcher) with the newer version.
+New games and options come as new files in the "games" folder, new window
+languages as files in the "lang" folder; replace the folders (or the whole
+patcher) with the newer version.
