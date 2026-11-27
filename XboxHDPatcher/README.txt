@@ -1,5 +1,5 @@
-Xbox HD Patcher v4 by mulzoffh
-==============================
+Xbox HD Patcher v4.1.1 by mulzoffh
+==================================
 
 What it does
 ------------
@@ -56,9 +56,11 @@ Forza Motorsport
   - HD modes + memory auto-detect
       64MB:   720p, car texture budget 4.8MB smaller to fit the HD frame buffers.
       128MB+: 1080i if enabled in the dashboard (otherwise 720p), stock texture
-              budget plus 16MB more texture memory in the upper 64MB.
-              (Tested in xemu only so far.)
-      Menus, HUD, text and videos scaled from 640x480 to the full screen.
+              budget plus 16MB more texture memory. When the game starts, the
+              frame buffers are reserved in the lower 64MB and the texture heap
+              in the upper 64MB. (Not tested on a real 128MB console yet.)
+      Menus, HUD, text, videos and the loading icon scaled from 640x480 to the
+      full screen.
   - 60 FPS (measured time step, game speed unchanged)
   - FPS / RAM overlay
 
@@ -80,9 +82,24 @@ If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
 
+Changes in v4.1.1
+-----------------
+  - Forza Motorsport (both versions): the spinning turbo on loading screens is
+    in the right place at 720p / 1080i (tested on a 64MB console, first version).
+  - Forza Motorsport (both versions), 128MB+ consoles: the frame buffers and the
+    texture heap are reserved when the game starts, to fix the "dirty disc"
+    error at 1080i (not tested on a real 128MB console yet).
+  - Forza files saved by v4 / v4.1 with HD ticked are recognised as older
+    builds: open the original XBE and patch it again.
+
+Changes in v4.1
+---------------
+  - Forza Motorsport: the later version (XBE 0x46, e.g. the Portuguese disc) is
+    supported too.
+
 Changes in v4
 -------------
-  - Forza Motorsport added (first version and the later 0x46 version).
+  - Forza Motorsport added.
   - Halo: 60 FPS is its own option (it used to be part of HD). Halo files saved by
     v3 open with both HD and 60 FPS ticked.
   - Test Drive games: the HD option also clears the XBE's 64MB-limit flag, so
@@ -94,6 +111,12 @@ Changes in v4
 Changes in v3
 -------------
   - Off-Road Wide Open: graphics pool +0.25MB on 64MB; much larger pool on 128MB+.
+
+Version numbers
+---------------
+  x.1, x.2 ...  another version of a game that is already supported
+  x.y.1 ...     fixes to games that are already supported
+  5.0, 6.0 ...  a new game
 
 Updating
 --------

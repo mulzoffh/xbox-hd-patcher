@@ -644,7 +644,7 @@ Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, 
 
 **Languages.** English is built into the script. `lang/<code>.json` = {code, name, strings}. Game files carry `text.<code>.memory` and `text.<code>.options.<id>.{label, info}`. All data files are ASCII (\u escapes), so Windows PowerShell 5.1 reads them whatever the system code page. The chosen language is saved in `language.txt` next to the script.
 
-## Forza Motorsport, later version (XBE certificate version 0x46)
+## Forza Motorsport, later version (XBE certificate version 0x46), patcher v4.1
 - File: MD5 5f276ca6172774423c534f98d652b333, dated 2005-06-18 (the first version, cert version 1, is dated 2005-03-29). Same size and title. Every section is shifted; .text is 0x490 longer.
 - `fz_port.py` maps the addresses:
   - code: a unique match of the surrounding bytes, with absolute image addresses and call/jmp displacements wildcarded;
@@ -660,3 +660,26 @@ Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, 
   - the patched game sites are exactly the mapped counterparts (25 regions, same lengths);
   - every hook site is the same instructions apart from relocated addresses.
 - Ported, not yet tested on a console.
+
+## Patcher v4.1.1: Forza loading turbo, 128MB+ memory reservations
+**Loading turbo (both versions).**
+- The spinning turbo on loading screens is not drawn with D3D. During loading screens the game presents no frames at all.
+- 0x1E99B0 starts a CPU animation. The vertical-blank callback that the game registers (0x62780 → 0x1E9890 → 0x1E97A0 → 0x1E9380 / 0x1E94A0 / 0x1E95E0) locks the front buffer (0x1E9940: GetBackBuffer(-1), LockRect) and copies the frames straight into it at pixel ([0x5E035C], [0x5E0360]).
+- The anchor point is given in 640x480 pixels (default 580, 50), and an alignment mode then subtracts all or half of the frame size. At HD it landed 1:1 near the top-left.
+- `fz_tb` (0x1E9A3E, 10 bytes; later version 0x1EA05E) scales the anchor by W/640 and H/480 before the alignment switch. The copy uses the real locked pitch and has no 640/480 clipping, so nothing else changes.
+- Found with probe builds: the sprite batch, the font, BeginPush users, every D3D draw entry point and the video overlay were all ruled out first.
+
+**128MB+ memory (both versions).**
+- At the entry point, on 128MB+, the HD option now reserves:
+  - the frame-buffer block (0x21C0000 at 1080i, 0xE10000 at 720p) in the lower 64MB, falling back to the upper 64MB;
+  - the resource heap (0x1F40000 + 16MB) above 64MB.
+- Each block is given back right before the game asks for it (0x1D9507 frame buffers, 0x644F0 resource heap size).
+- Meant to fix the "dirty disc" error seen at 1080i on a 128MB console (the later version, patched with v4.1), where the frame buffers could not be placed. Not yet confirmed on a 128MB console.
+- On 64MB nothing is reserved: tested on hardware with a readout build.
+
+**Build.**
+- HD code is 0xB8E bytes and still fits below the 60 FPS code (0x630C00; later version 0x631C00).
+- Hooks: the v4 list plus fz_spr (0x276E38, sprite ortho size; it never acts on the retail game) and fz_tb.
+- The later version maps 3 more code sites (0x2689DA XGetVideoFlags, 0x276E38, 0x1E9A3E) and 2 data addresses (+0x5E0).
+- The 60 FPS and overlay bytes are unchanged, so files saved by v4 / v4.1 without HD still open normally. Files saved with HD ticked are listed as known older builds.
+- The patched game sites of HD + 60 FPS + overlay are exactly those of the hardware-tested v2zb build without its diagnostic readout (33 regions, both versions).
