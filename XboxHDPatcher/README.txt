@@ -62,6 +62,11 @@ Forza Motorsport
   - 60 FPS (measured time step, game speed unchanged)
   - FPS / RAM overlay
 
+Forza Motorsport (later version: XBE version 0x46, June 2005, e.g. the Portuguese disc)
+  - Same three options, ported from the first version (same game code with the
+    addresses moved). Not tested on a console yet.
+  The patcher tells the two Forza versions apart by themselves.
+
 HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard.
 
 Overlay colours
@@ -77,7 +82,7 @@ Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try agai
 
 Changes in v4
 -------------
-  - Forza Motorsport added.
+  - Forza Motorsport added (first version and the later 0x46 version).
   - Halo: 60 FPS is its own option (it used to be part of HD). Halo files saved by
     v3 open with both HD and 60 FPS ticked.
   - Test Drive games: the HD option also clears the XBE's 64MB-limit flag, so

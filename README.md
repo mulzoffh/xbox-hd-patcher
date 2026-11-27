@@ -24,6 +24,7 @@ The patcher never contains or downloads a game: you need your own original `defa
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay |
 | Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
 | Forza Motorsport | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
+| Forza Motorsport (later version, XBE 0x46, e.g. Portuguese disc) | Same as above, ported (not yet tested on a console) |
 
 Details of what each option changes, per console memory size, are shown in the patcher
 window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).

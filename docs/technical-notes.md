@@ -643,3 +643,20 @@ Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, 
 - The patched game sites are exactly those of the tested v2k build.
 
 **Languages.** English is built into the script. `lang/<code>.json` = {code, name, strings}. Game files carry `text.<code>.memory` and `text.<code>.options.<id>.{label, info}`. All data files are ASCII (\u escapes), so Windows PowerShell 5.1 reads them whatever the system code page. The chosen language is saved in `language.txt` next to the script.
+
+## Forza Motorsport, later version (XBE certificate version 0x46)
+- File: MD5 5f276ca6172774423c534f98d652b333, dated 2005-06-18 (the first version, cert version 1, is dated 2005-03-29). Same size and title. Every section is shifted; .text is 0x490 longer.
+- `fz_port.py` maps the addresses:
+  - code: a unique match of the surrounding bytes, with absolute image addresses and call/jmp displacements wildcarded;
+  - data: find the first version's instructions that reference the variable, locate them in the new file, and read the operand. All votes agreed.
+- Deltas:
+  - game code is piecewise: −0x450, −0x130, −0x80, +0x490, +0x4A0, +0x51C, +0x580, +0x680, +0x6B0;
+  - the D3D library and its device pointer: +0x580;
+  - .data: +0x5A0 / +0x5E0.
+- The new entry point read from the header (0x2693D1) matches the mapped original entry.
+- Code goes to 0x631000/0x631C00/0x631D00 (end 0x633000), because the last section of this file ends at 0x630478.
+- Checks:
+  - all 1024 instructions of the HD / 60 FPS / overlay code are identical to the first version's after address mapping;
+  - the patched game sites are exactly the mapped counterparts (25 regions, same lengths);
+  - every hook site is the same instructions apart from relocated addresses.
+- Ported, not yet tested on a console.
