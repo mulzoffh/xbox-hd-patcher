@@ -1,5 +1,5 @@
-Xbox HD Patcher v4.1.1 by mulzoffh
-==================================
+Xbox HD Patcher v4.2 by mulzoffh
+================================
 
 What it does
 ------------
@@ -27,7 +27,7 @@ How to use
 
 Supported games
 ---------------
-Halo: Combat Evolved (NTSC)
+Halo: Combat Evolved (NTSC: original release, revision 1, revision 2)
   - HD modes + memory auto-detect
       64MB:   720p, triple buffering (falls back to double if it does not fit),
               texture cache 14.25MB, videos on (intro in the smaller 4MB video mode).
@@ -61,7 +61,8 @@ Forza Motorsport
               in the upper 64MB. (Not tested on a real 128MB console yet.)
       Menus, HUD, text, videos and the loading icon scaled from 640x480 to the
       full screen.
-  - 60 FPS (measured time step, game speed unchanged)
+  - 60 FPS (time step from the screen refreshes, game speed unchanged down to
+    20 FPS on stock, overclocked and upgraded CPUs)
   - FPS / RAM overlay
 
 Forza Motorsport (later version: XBE version 0x46, June 2005, e.g. the Portuguese disc)
@@ -81,6 +82,21 @@ Overlay colours
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v4.2
+---------------
+  - Halo: the original NTSC release and revision 1 are supported too (same
+    options as revision 2; the game code is identical, only the XBE certificate
+    differs). The patcher tells the three releases apart by themselves.
+  - Forza Motorsport (both versions), 60 FPS: each step is now timed from the
+    screen refreshes instead of the CPU clock. The old timing assumed a 733 MHz
+    CPU, so overclocked and upgraded consoles ran too fast (about 9% at 800 MHz,
+    1.9x at 1.4 GHz).
+  - Forza, 60 FPS: steps are smoothed when the frame rate moves around 30 FPS,
+    and the game no longer slows down between 30 and 20 FPS (tested on a 64MB
+    console, first version).
+  - Forza files saved by earlier versions with 60 FPS ticked are recognised as
+    older builds: open the original XBE and patch it again.
 
 Changes in v4.1.1
 -----------------

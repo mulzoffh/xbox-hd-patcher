@@ -20,7 +20,7 @@ The patcher never contains or downloads a game: you need your own original `defa
 
 | Game | Options |
 |---|---|
-| Halo: Combat Evolved (NTSC) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
+| Halo: Combat Evolved (NTSC: original release, revision 1, revision 2) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay |
 | Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
 | Forza Motorsport | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |

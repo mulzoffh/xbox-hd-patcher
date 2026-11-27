@@ -683,3 +683,34 @@ Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, 
 - The later version maps 3 more code sites (0x2689DA XGetVideoFlags, 0x276E38, 0x1E9A3E) and 2 data addresses (+0x5E0).
 - The 60 FPS and overlay bytes are unchanged, so files saved by v4 / v4.1 without HD still open normally. Files saved with HD ticked are listed as known older builds.
 - The patched game sites of HD + 60 FPS + overlay are exactly those of the hardware-tested v2zb build without its diagnostic readout (33 regions, both versions).
+
+## Patcher v4.2: Forza 60 FPS timing
+- The measured time step (mode 3, 0x1A650) is `rdtsc` ticks × 1/733,000,000 (double at 0x487898). On an overclocked or upgraded CPU the TSC runs faster, so every step came out too long: about 9% at 800 MHz and 1.9x at 1.4 GHz. (The stock game is not affected, because races use the fixed 1/30 s step.) The CPU-side measurement also jitters against what the screen shows, which looked like stutter around 30 FPS. The old 1/30 s cap also slowed the game whenever a frame took 3 vblanks.
+- v4.1.2 times the steps from the display instead:
+  - The game's vertical-blank callback (0x62780, registered at 0x6283E) gets a call-style hook (`fz_vbl`, 6 bytes, replaces `mov edx,[0x58DB68]`). It counts into `fz_vcnt`, which unlike [0x58DB68] is never reset (0xAF37A resets that one).
+  - `fz_dt` (0x92D4F) takes d = vblanks since the previous race frame (at most 8).
+  - avg += (d − avg)/8. E (real − game, in vblanks) += d.
+  - step = avg + (E − avg)/16, clamped to [0.1, 3] vblanks. E −= step, then E is clamped to ±4 vblanks, so a hitch is not paid back with a burst.
+  - dt = step × vblank length. The length is 1/59.94 s, or 1/50 s when KeTickCount (kernel export 156) shows at least 18.3 ms per vblank over a growing window from the first race frame. The default is 1/60 s for the first 0.5 s, and readings outside [12, 25] ms are ignored. Snapping to 50 / 59.94 Hz keeps a timer that is a few % off, for example on an overclocked console, from skewing the speed.
+  - The step is clamped to [1/500, 0.0505] s (3 vblanks at 59.94 Hz).
+  - The game's measured step is used only until the vblank counter runs.
+- Harness `test_fz_dt3.py` (fake vblanks and KeTickCount):
+  - steady 2 vblanks → 0.0334 s each frame;
+  - 2/3 alternating → 0.0409 / 0.0425;
+  - 1/2 → 0.0242 / 0.0258;
+  - game / real time 0.9993–1.0001 without a hitch;
+  - 50 Hz detected, and the period stays 1/59.94 s with a KeTickCount 9% fast or 8% slow;
+  - a 12-vblank hitch is paid back over about 10 frames, capped;
+  - registers, the FPU stack and esp are preserved.
+- The 60 FPS code (0x225 bytes) is at 0x631D80 (later version 0x632D80), behind the overlay. The HD and overlay bytes are unchanged. Files saved with 60 FPS ticked by v4 – v4.1.1 are listed as older builds. The later version maps 0x62780 → 0x62330 and [0x58DB68] → [0x58E148].
+
+## Patcher v4.2: Halo NTSC original release and revision 1
+- Three NTSC releases, all dated 2001-10-12, same size (2,535,424 bytes):
+  - original: MD5 e7b18148a665a13c6ed710f710e5c44b, certificate version 1;
+  - revision 1: MD5 5bcda9f44b0d67e8d60f133b6b0b973a, certificate version 8;
+  - revision 2: MD5 7f6cc2900594c9e46c927d2d304b43da, certificate version 9. This is the one supported since v2 (`halo.json`).
+- They differ only in the XBE header: the signature (0x4–0x103), the certificate timestamp (0x17C), the certificate version (0x224) and a 256-byte key block (0x248–0x347). Every other byte, the code included, is identical.
+- No patch run touches those bytes, and every run's original bytes match all three files. So `make_halo_revs.py` writes `halo_orig.json` and `halo_rev1.json` with `halo.json`'s runs and their own MD5 and combinations.
+- Each combination is cross-checked against the revision 2 build with that release's header bytes copied in.
+- Revision 2 keeps the id `halo`, so files saved by earlier versions and its known older builds still match.
+- The mirror test (`test_gui_mirror.py`) recognises all 16 states of each release as the right release, and every transition gives the expected MD5.
