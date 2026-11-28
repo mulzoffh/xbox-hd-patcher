@@ -29,11 +29,12 @@ Supported games
 ---------------
 Conker: Live and Reloaded
   - HD modes + memory auto-detect
-      64MB:   720p, 16-bit colour (dithered), double buffering, 512KB push
-              buffer, main heap 2.5MB bigger. 32-bit buffers do not fit next to
-              the game.
+      64MB:   720p, 16-bit colour (dithered), double buffering, 1MB push
+              buffer (stock 768KB), main heap 3MB bigger (the frame buffers and
+              the push buffer are taken from it). 32-bit buffers do not fit
+              next to the game.
       128MB+: 720p, 32-bit colour, triple buffering (double if it does not
-              fit), main heap 24MB bigger, 2MB push buffer.
+              fit), main heap 24MB bigger, 4MB push buffer.
               (Not tested on a 128MB console yet.)
       No 1080i: the frame rate is already below 60 at 720p.
       Menus, HUD, text, videos, loading screens, fades, the camera-cut blink,
