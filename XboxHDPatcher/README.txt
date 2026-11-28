@@ -1,4 +1,4 @@
-Xbox HD Patcher v6.1 by mulzoffh
+Xbox HD Patcher v6.2 by mulzoffh
 ================================
 
 What it does
@@ -32,10 +32,10 @@ Supported games
       64MB:   720p, 16-bit colour (dithered), double buffering. The game fills
               almost all of the memory in a race (under 1MB stays free), so
               32-bit buffers do not fit.
-      128MB+: 720p, 32-bit colour, triple buffering (double if it does not
-              fit), 2MB push buffer.
+      128MB+: 1080i if enabled in the dashboard (otherwise 720p), 32-bit
+              colour, triple buffering, 2MB push buffer. If the buffers do
+              not fit, it steps down to double buffering, then 720p.
               (Not tested on a 128MB console yet.)
-      No 1080i: the frame rate is already below 60 at 720p.
       Real 16:9: the 3D view shows more to the sides instead of being
       stretched. Menus, text and loading screens keep their shape in the
       centre; in a race the HUD sits towards the left and right edges.
@@ -93,8 +93,9 @@ Test Drive: Off-Road Wide Open
 Forza Motorsport (first version: untouched disc XBE or HDD-ready XBE;
                   later version, XBE 0x46)
   - HD modes + memory auto-detect
-      Later version (0x46): 720p on every console for now; 1080i stops with
-      a disc error there and will be fixed later.
+      Later version (0x46): at 1080i on a 128MB console it has stopped with
+      a disc error in one test (it works in the xemu emulator). If that
+      happens, switch 1080i off in the dashboard to play at 720p.
       64MB:   720p, car texture budget 4.8MB smaller to fit the HD frame buffers.
       128MB+: 1080i if enabled in the dashboard (otherwise 720p), stock texture
               budget plus 16MB more texture memory. When the game starts, the
@@ -123,7 +124,7 @@ RalliSport Challenge 2
     console)
 
 HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard
-(Conker, 4x4 EVO 2: 720p).
+(Conker: 720p; 4x4 EVO 2: 1080i on 128MB+ consoles only).
 
 Overlay colours
 ---------------
@@ -137,6 +138,18 @@ Overlay colours
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v6.2
+---------------
+  - FPS / RAM overlay, every game: the black box is narrower (3 digits wide
+    instead of 5); it widens by itself when a number needs a fourth digit.
+    Files saved with the overlay by earlier versions open as an older build:
+    patch the original again to get the new box.
+  - 4x4 EVO 2: 1080i on 128MB / 256MB consoles (32-bit colour, triple
+    buffering, 2MB push buffer; steps down to double buffering, then 720p).
+    64MB consoles stay at 720p. Not tested on a 128MB console yet.
+  - Forza Motorsport, later version (0x46): 1080i is back on 128MB+ consoles,
+    exactly as in the first version, so it can be tested on more consoles.
 
 Changes in v6.1
 ---------------

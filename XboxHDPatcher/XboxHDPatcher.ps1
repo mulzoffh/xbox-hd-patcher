@@ -1,4 +1,4 @@
-# Xbox HD Patcher (v6.1) by mulzoffh
+# Xbox HD Patcher (v6.2) by mulzoffh
 # Adds or removes the HD / performance patches on original Xbox XBE files.
 # Works on the original retail XBE or on an XBE saved by this patcher: the patches
 # already in the file are detected and shown as ticked; untick to remove them.
@@ -17,7 +17,7 @@ if (-not $root) { $root = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $gamesDir = Join-Path $root 'games'
 $langDir  = Join-Path $root 'lang'
 $langFile = Join-Path $root 'language.txt'
-$appTitle = 'Xbox HD Patcher v6.1 by mulzoffh'
+$appTitle = 'Xbox HD Patcher v6.2 by mulzoffh'
 
 # ---------------------------------------------------------------- languages
 

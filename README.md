@@ -21,19 +21,19 @@ The patcher never contains or downloads a game: you need your own original `defa
 
 | Game | Options |
 |---|---|
-| 4x4 EVO 2 | HD modes (720p, real 16:9) + memory auto-detect, FPS/RAM overlay |
+| 4x4 EVO 2 | HD modes (real 16:9; 1080i on 128MB+) + memory auto-detect, FPS/RAM overlay |
 | Conker: Live and Reloaded | HD modes (720p) + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Halo: Combat Evolved (NTSC: original release, revision 1, revision 2) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 | Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
-| Forza Motorsport (first version: disc XBE or HDD-ready XBE; later version 0x46 at 720p only) | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
+| Forza Motorsport (first version: disc XBE or HDD-ready XBE; later version 0x46) | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
 | RalliSport Challenge 2 | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 
 Details of what each option changes, per console memory size, are shown in the patcher
 window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).
 
 HD modes need the HD AV pack, with 720p and/or 1080i enabled in the Xbox dashboard
-(Conker and 4x4 EVO 2 use 720p only: their frame rate is already below 60 there).
+(Conker uses 720p only: its frame rate is already below 60 there; 4x4 EVO 2 uses 1080i only on 128MB+ consoles).
 
 ## Use
 
