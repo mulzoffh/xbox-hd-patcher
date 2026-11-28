@@ -26,7 +26,7 @@ The patcher never contains or downloads a game: you need your own original `defa
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 | Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Forza Motorsport | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
-| RalliSport Challenge 2 | HD modes + memory auto-detect, FPS/RAM overlay |
+| RalliSport Challenge 2 | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 
 Details of what each option changes, per console memory size, are shown in the patcher
 window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).

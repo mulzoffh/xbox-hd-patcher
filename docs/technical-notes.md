@@ -753,3 +753,9 @@ Otherwise v27 = v26 (14.25MB textures, videos, intro in 4MB mode, HD constants, 
   - Eve of Destruction: XAPI QueryPerformanceFrequency (0x17043F) returns the measured rate.
   - Off-Road Wide Open: the game's two float conversion factors (0x17A364 = 1/rate, 0x17A368 = 1000/rate) are written on the first timer read (0x124344).
 - The code sits after the overlay in the same grown section (TDEoD 0x2EB800, TDWO 0x54C800), so the overlay and the CPU fix share only the section header bytes. Files saved by v4.2 are recognised by their state (the old-builds list is the one v4.2 shipped).
+
+## Patcher v5.1: RalliSport Challenge 2 CPU speed fix as its own option
+- In v5.0 the HD option recalibrated the game's three 733 MHz constants every 0.5 s (`rs_tsccal` from the Swap-call hook). Like the other games, this is now the separate `cpu` option (ticked by default), and HD no longer contains it.
+- `rs_cpuinit` (block 0x5C2800, after the overlay; the section still grows to 0x5C3000, so the three options share only the section header) is called where the main thread calls `main()` (0x702FD → 0x2AD390). It measures the TSC once against the ACPI timer (`cs_cal`, as the Test Drive games and Conker), then writes 1/rate to 0x3B88B8 (seconds per tick: the frame step and 8 other users), the rate to 0x825C7 (XAPI QueryPerformanceFrequency's immediate) and the MHz to 0x15EE4 (the stopwatch's `push 733`). At a measured 733 MHz the game's own constants stay.
+- Harness `test_rs_cpu.py` (hook, 1.4 GHz / 800 MHz rewritten, 733.33 / 733.0 MHz untouched, registers and stack at `main()`); `test_rs_v1p.py … rel` for the HD option without it.
+- CPU-speed check of the other games: Halo's QPC / QPF go to the kernel (ACPI timer), and its game code has no rdtsc; Forza's race step does not use the TSC (only about 19 UI / network timeouts, and its 60 FPS option times steps from vblanks). Neither needs the option.

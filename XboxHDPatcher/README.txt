@@ -97,9 +97,11 @@ RalliSport Challenge 2
               buffering, then 720p, then 480p if the buffers do not fit.
               (Not tested on a 128MB console yet.)
       Menus, HUD, minimap, name tags and dust scaled from 640x480 to the full
-      screen, terrain shadows at full resolution. Game speed timed from the
-      real CPU clock (overclocked and upgraded CPUs run at the right speed).
+      screen, terrain shadows at full resolution.
   - FPS / RAM overlay
+  - CPU speed fix (the game assumes a 733 MHz CPU and would run about 1.9x too
+    fast at 1.4 GHz; measures the real clock at startup. No change on a stock
+    console)
 
 HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard
 (Conker: 720p).
@@ -122,9 +124,13 @@ Changes in v5.1
     FPS / RAM overlay, CPU speed fix). Tested on a 64MB console. v5.0 was not
     released on its own, so both new games (Conker and RalliSport Challenge 2)
     arrive in this version.
-  - Test Drive: Eve of Destruction and Off-Road Wide Open: new "CPU speed fix"
-    option (ticked by default). Files saved by earlier versions open with it
-    unticked; tick it and save again.
+  - "CPU speed fix" option (ticked by default) for every game that needs one:
+    Conker, RalliSport Challenge 2, Test Drive: Eve of Destruction and
+    Off-Road Wide Open. It measures the real CPU clock at startup, so
+    overclocked and upgraded CPUs (such as 1.4 GHz) run at the right speed.
+    Test Drive files saved by earlier versions open with it unticked; tick it
+    and save again. (Halo and Forza do not need it: their game speed does not
+    depend on the CPU clock.)
 
 Changes in v5.0
 ---------------
