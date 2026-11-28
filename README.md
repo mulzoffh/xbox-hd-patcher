@@ -21,6 +21,7 @@ The patcher never contains or downloads a game: you need your own original `defa
 
 | Game | Options |
 |---|---|
+| 4x4 EVO 2 | HD modes (720p, real 16:9) + memory auto-detect, FPS/RAM overlay |
 | Conker: Live and Reloaded | HD modes (720p) + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Halo: Combat Evolved (NTSC: original release, revision 1, revision 2) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
@@ -32,7 +33,7 @@ Details of what each option changes, per console memory size, are shown in the p
 window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).
 
 HD modes need the HD AV pack, with 720p and/or 1080i enabled in the Xbox dashboard
-(Conker uses 720p only: its frame rate is already below 60 there).
+(Conker and 4x4 EVO 2 use 720p only: their frame rate is already below 60 there).
 
 ## Use
 
@@ -52,7 +53,7 @@ If Windows blocks the script: right-click the `.bat` and `.ps1` files > Properti
 |---|---|
 | Green | Frames per second |
 | Blue | Lowest free system RAM since boot (MB) |
-| Yellow | Test Drive games: lowest free game heap / graphics pool (MB). Conker: lowest free main heap (MB). Forza, RalliSport Challenge 2: free system RAM now (MB) |
+| Yellow | Test Drive games: lowest free game heap / graphics pool (MB). Conker: lowest free main heap (MB). Forza, RalliSport Challenge 2, 4x4 EVO 2: free system RAM now (MB) |
 
 ## How it works
 

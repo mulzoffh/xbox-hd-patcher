@@ -1,4 +1,4 @@
-Xbox HD Patcher v5.1 by mulzoffh
+Xbox HD Patcher v6.0 by mulzoffh
 ================================
 
 What it does
@@ -27,6 +27,22 @@ How to use
 
 Supported games
 ---------------
+4x4 EVO 2
+  - HD modes + memory auto-detect
+      64MB:   720p, 16-bit colour (dithered), double buffering. The game fills
+              almost all of the memory in a race (under 1MB stays free), so
+              32-bit buffers do not fit.
+      128MB+: 720p, 32-bit colour, triple buffering (double if it does not
+              fit), 2MB push buffer.
+              (Not tested on a 128MB console yet.)
+      No 1080i: the frame rate is already below 60 at 720p.
+      Real 16:9: the 3D view shows more to the sides instead of being
+      stretched. Menus, text and loading screens keep their shape in the
+      centre; in a race the HUD sits towards the left and right edges.
+  - FPS / RAM overlay
+  (No CPU speed fix: the game times itself with the console's fixed-rate
+  timer, so it is already right on upgraded CPUs.)
+
 Conker: Live and Reloaded
   - HD modes + memory auto-detect
       64MB:   720p, 16-bit colour (dithered), double buffering, 1MB push
@@ -104,7 +120,7 @@ RalliSport Challenge 2
     console)
 
 HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard
-(Conker: 720p).
+(Conker, 4x4 EVO 2: 720p).
 
 Overlay colours
 ---------------
@@ -112,11 +128,18 @@ Overlay colours
   blue   = lowest free system RAM since boot (MB)
   yellow = Test Drive games: lowest free game heap / graphics pool (MB)
            Conker: lowest free space in the game's main heap (MB)
-           Forza, RalliSport Challenge 2: free system RAM right now (MB)
+           Forza, RalliSport Challenge 2, 4x4 EVO 2: free system RAM right
+           now (MB)
 
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v6.0
+---------------
+  - 4x4 EVO 2 added (HD modes + memory auto-detect, FPS / RAM overlay).
+    720p in real 16:9 with the race HUD towards the screen edges. Tested on a
+    64MB console.
 
 Changes in v5.1
 ---------------
