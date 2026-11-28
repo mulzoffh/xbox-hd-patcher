@@ -6,7 +6,8 @@ original Xbox game executables (`default.xbe`) from a checklist.
 - **HD modes with memory auto-detect.** The patched game checks the console's memory every time
   it starts: 720p with sizes tuned for 64MB consoles, 1080i and larger buffers/caches on
   128MB and 256MB consoles. One patched XBE works on every console.
-- **Per-game extras** such as 60 FPS, performance tweaks and an on-screen FPS / free-RAM counter.
+- **Per-game extras** such as 60 FPS, performance tweaks, a CPU speed fix for overclocked / upgraded
+  CPUs and an on-screen FPS / free-RAM counter.
 - **Reversible.** Open an XBE the patcher saved and the patches it contains show up ticked;
   untick any of them to take it out again, or untick everything to get the original XBE back.
 - **Verified output.** Every combination of options is checked against a known-good file
@@ -20,16 +21,18 @@ The patcher never contains or downloads a game: you need your own original `defa
 
 | Game | Options |
 |---|---|
+| Conker: Live and Reloaded | HD modes (720p) + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Halo: Combat Evolved (NTSC: original release, revision 1, revision 2) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
-| Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay |
-| Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
+| Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
+| Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Forza Motorsport | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
-| Forza Motorsport (later version, XBE 0x46, e.g. Portuguese disc) | Same as above, ported (not yet tested on a console) |
+| RalliSport Challenge 2 | HD modes + memory auto-detect, FPS/RAM overlay |
 
 Details of what each option changes, per console memory size, are shown in the patcher
 window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).
 
-HD modes need the HD AV pack, with 720p and/or 1080i enabled in the Xbox dashboard.
+HD modes need the HD AV pack, with 720p and/or 1080i enabled in the Xbox dashboard
+(Conker uses 720p only: its frame rate is already below 60 there).
 
 ## Use
 
@@ -49,7 +52,7 @@ If Windows blocks the script: right-click the `.bat` and `.ps1` files > Properti
 |---|---|
 | Green | Frames per second |
 | Blue | Lowest free system RAM since boot (MB) |
-| Yellow | Test Drive games: lowest free game heap / graphics pool (MB). Forza: free system RAM now (MB) |
+| Yellow | Test Drive games: lowest free game heap / graphics pool (MB). Conker: lowest free main heap (MB). Forza, RalliSport Challenge 2: free system RAM now (MB) |
 
 ## How it works
 

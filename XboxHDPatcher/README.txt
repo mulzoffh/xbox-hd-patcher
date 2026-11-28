@@ -1,4 +1,4 @@
-Xbox HD Patcher v4.2 by mulzoffh
+Xbox HD Patcher v5.1 by mulzoffh
 ================================
 
 What it does
@@ -27,6 +27,24 @@ How to use
 
 Supported games
 ---------------
+Conker: Live and Reloaded
+  - HD modes + memory auto-detect
+      64MB:   720p, 16-bit colour (dithered), double buffering, 512KB push
+              buffer, main heap 2.5MB bigger. 32-bit buffers do not fit next to
+              the game.
+      128MB+: 720p, 32-bit colour, triple buffering (double if it does not
+              fit), main heap 24MB bigger, 2MB push buffer.
+              (Not tested on a 128MB console yet.)
+      No 1080i: the frame rate is already below 60 at 720p.
+      Menus, HUD, text, videos, loading screens, fades, the camera-cut blink,
+      the iris wipe and the depth-of-field blur scaled from 640x480 to the
+      full screen.
+  - 60 FPS (instead of 30; each step timed from the screen refreshes, so the
+    game speed stays right at any frame rate; busy scenes at 720p stay below 60)
+  - FPS / RAM overlay
+  - CPU speed fix (the game's timers assume a 733 MHz CPU; measures the real
+    clock at startup so overclocked / upgraded CPUs such as 1.4 GHz are right)
+
 Halo: Combat Evolved (NTSC: original release, revision 1, revision 2)
   - HD modes + memory auto-detect
       64MB:   720p, triple buffering (falls back to double if it does not fit),
@@ -42,6 +60,8 @@ Test Drive: Eve of Destruction
       64MB:   720p, triple buffering, game heap 43.25MB, intro logo video skipped.
       128MB+: 1080i if enabled in the dashboard (otherwise 720p), stock 50MB heap.
   - FPS / RAM overlay
+  - CPU speed fix (the game assumes a 733 MHz CPU and ran about 1.9x too fast at
+    1.4 GHz; measures the real clock at startup. No change on a stock console)
 
 Test Drive: Off-Road Wide Open
   - HD modes + memory auto-detect
@@ -51,6 +71,7 @@ Test Drive: Off-Road Wide Open
               (up to 63.75MB, at least 35MB). (Not yet tested on a 128MB console.)
   - 60 FPS
   - FPS / RAM overlay
+  - CPU speed fix (as for Eve of Destruction)
 
 Forza Motorsport
   - HD modes + memory auto-detect
@@ -65,23 +86,52 @@ Forza Motorsport
     20 FPS on stock, overclocked and upgraded CPUs)
   - FPS / RAM overlay
 
-Forza Motorsport (later version: XBE version 0x46, June 2005, e.g. the Portuguese disc)
-  - Same three options, ported from the first version (same game code with the
-    addresses moved). Not tested on a console yet.
-  The patcher tells the two Forza versions apart by themselves.
+RalliSport Challenge 2
+  - HD modes + memory auto-detect
+      64MB:   720p, 16-bit colour (dithered), double buffering, stock 1MB
+              push buffer. 32-bit buffers do not fit: the bigger tracks need
+              almost all of the memory while they load.
+      128MB+: 1080i if enabled in the dashboard (otherwise 720p), 32-bit
+              colour, triple buffering, 2MB push buffer. Steps down to double
+              buffering, then 720p, then 480p if the buffers do not fit.
+              (Not tested on a 128MB console yet.)
+      Menus, HUD, minimap, name tags and dust scaled from 640x480 to the full
+      screen, terrain shadows at full resolution. Game speed timed from the
+      real CPU clock (overclocked and upgraded CPUs run at the right speed).
+  - FPS / RAM overlay
 
-HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard.
+HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard
+(Conker: 720p).
 
 Overlay colours
 ---------------
   green  = frames per second
   blue   = lowest free system RAM since boot (MB)
   yellow = Test Drive games: lowest free game heap / graphics pool (MB)
-           Forza: free system RAM right now (MB)
+           Conker: lowest free space in the game's main heap (MB)
+           Forza, RalliSport Challenge 2: free system RAM right now (MB)
 
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v5.1
+---------------
+  - Conker: Live and Reloaded added (HD modes + memory auto-detect, 60 FPS,
+    FPS / RAM overlay, CPU speed fix). Tested on a 64MB console. v5.0 was not
+    released on its own, so both new games (Conker and RalliSport Challenge 2)
+    arrive in this version.
+  - Test Drive: Eve of Destruction and Off-Road Wide Open: new "CPU speed fix"
+    option (ticked by default). Files saved by earlier versions open with it
+    unticked; tick it and save again.
+
+Changes in v5.0
+---------------
+  - RalliSport Challenge 2 added (HD modes + memory auto-detect, FPS / RAM
+    overlay). Tested on a 64MB console.
+  - Forza Motorsport: the later version (XBE 0x46) is taken out for now, until
+    its 1080i problem on 128MB consoles is solved. The first version is
+    unchanged (files saved by v4.2 open as before).
 
 Changes in v4.2
 ---------------
