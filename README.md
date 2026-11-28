@@ -26,7 +26,7 @@ The patcher never contains or downloads a game: you need your own original `defa
 | Halo: Combat Evolved (NTSC: original release, revision 1, revision 2) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 | Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
-| Forza Motorsport | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
+| Forza Motorsport (first version: disc XBE or HDD-ready XBE; later version 0x46 at 720p only) | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
 | RalliSport Challenge 2 | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 
 Details of what each option changes, per console memory size, are shown in the patcher

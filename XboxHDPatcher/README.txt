@@ -1,4 +1,4 @@
-Xbox HD Patcher v6.0 by mulzoffh
+Xbox HD Patcher v6.1 by mulzoffh
 ================================
 
 What it does
@@ -90,8 +90,11 @@ Test Drive: Off-Road Wide Open
   - FPS / RAM overlay
   - CPU speed fix (as for Eve of Destruction)
 
-Forza Motorsport
+Forza Motorsport (first version: untouched disc XBE or HDD-ready XBE;
+                  later version, XBE 0x46)
   - HD modes + memory auto-detect
+      Later version (0x46): 720p on every console for now; 1080i stops with
+      a disc error there and will be fixed later.
       64MB:   720p, car texture budget 4.8MB smaller to fit the HD frame buffers.
       128MB+: 1080i if enabled in the dashboard (otherwise 720p), stock texture
               budget plus 16MB more texture memory. When the game starts, the
@@ -134,6 +137,19 @@ Overlay colours
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v6.1
+---------------
+  - Forza Motorsport: two more XBEs are accepted, with the same patches as
+    before (HD modes + memory auto-detect, 60 FPS, FPS / RAM overlay). Both
+    tested at 720p on a 64MB console.
+      - The untouched disc XBE of the first version. (The file accepted until
+        now is the same version with its media setting and one disc check
+        already changed; both are left as they are in each file.)
+      - The later version (XBE 0x46), back in. It stays at 720p on 128MB+
+        consoles for now: 1080i stops with a disc error in this version and
+        will be fixed later. Files of this version saved by v4.2 open as an
+        older build.
 
 Changes in v6.0
 ---------------
