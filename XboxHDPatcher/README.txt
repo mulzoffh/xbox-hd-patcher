@@ -1,4 +1,4 @@
-Xbox HD Patcher v6.2 by mulzoffh
+Xbox HD Patcher v6.3 by mulzoffh
 ================================
 
 What it does
@@ -138,6 +138,27 @@ Overlay colours
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v6.3
+---------------
+  - CPU speed fix, all four games that have it (Conker, RalliSport
+    Challenge 2, Test Drive: Eve of Destruction and Off-Road Wide Open): the
+    clock is now measured through the game's own code, so the fix corrects
+    the clock the game really gets. Some BIOSes (Cerbios with an upgraded or
+    overclocked CPU) already rescale the clock a game reads; the fix of
+    v5.1 - v6.2 measured the raw CPU instead and corrected a second time.
+  - Test Drive: Off-Road Wide Open: with the CPU speed fix on such a
+    console the game ran about 3x too fast at 30 FPS (one of the game's two
+    clock reads went around the BIOS). Fixed. The fix now also corrects all
+    900 copies of the game's clock constants, not one pair.
+  - RalliSport Challenge 2: the fix also corrects two more of the game's
+    clock constants (five in all).
+  - When the clock a game reads is within 0.5% of the stock 733 MHz (a
+    stock console, or a BIOS that already corrects games for a faster CPU),
+    the fix changes nothing at all. Otherwise it corrects the game to the
+    clock it really gets.
+  - Files saved with the CPU speed fix by v5.1 - v6.2 open as an older
+    build: patch the original again.
 
 Changes in v6.2
 ---------------
