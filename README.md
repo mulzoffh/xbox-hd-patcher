@@ -24,6 +24,7 @@ The patcher never contains or downloads a game: you need your own original `defa
 | 4x4 EVO 2 | HD modes (real 16:9; 1080i on 128MB+) + memory auto-detect, FPS/RAM overlay |
 | Conker: Live and Reloaded | HD modes (720p) + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Halo: Combat Evolved (NTSC: original release, revision 1, revision 2) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
+| OutRun 2006: Coast 2 Coast | HD modes (1080i on 128MB+) + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 | Test Drive: Eve of Destruction | HD modes + memory auto-detect, FPS/RAM overlay, CPU speed fix |
 | Test Drive: Off-Road Wide Open | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Forza Motorsport (first version: disc XBE or HDD-ready XBE; later version 0x46) | HD modes + memory auto-detect, 60 FPS, FPS/RAM overlay |
@@ -33,7 +34,7 @@ Details of what each option changes, per console memory size, are shown in the p
 window and in [`XboxHDPatcher/README.txt`](XboxHDPatcher/README.txt).
 
 HD modes need the HD AV pack, with 720p and/or 1080i enabled in the Xbox dashboard
-(Conker uses 720p only: its frame rate is already below 60 there; 4x4 EVO 2 uses 1080i only on 128MB+ consoles).
+(Conker uses 720p only: its frame rate is already below 60 there; 4x4 EVO 2 and OutRun 2006 use 1080i only on 128MB+ consoles).
 
 ## Use
 
@@ -53,7 +54,8 @@ If Windows blocks the script: right-click the `.bat` and `.ps1` files > Properti
 |---|---|
 | Green | Frames per second |
 | Blue | Lowest free system RAM since boot (MB) |
-| Yellow | Test Drive games: lowest free game heap / graphics pool (MB). Conker: lowest free main heap (MB). Forza, RalliSport Challenge 2, 4x4 EVO 2: free system RAM now (MB) |
+| Yellow | Test Drive games: lowest free game heap / graphics pool (MB). Conker: lowest free main heap (MB). OutRun 2006: lowest free space in the game's graphics pool (MB). Forza, RalliSport Challenge 2, 4x4 EVO 2: free system RAM now (MB) |
+| White | OutRun 2006 only: lowest free space in the game's general pool (MB) |
 
 ## How it works
 

@@ -1,4 +1,4 @@
-Xbox HD Patcher v6.3 by mulzoffh
+Xbox HD Patcher v7.0 by mulzoffh
 ================================
 
 What it does
@@ -72,6 +72,34 @@ Halo: Combat Evolved (NTSC: original release, revision 1, revision 2)
   - Performance tweaks (muzzle-flash lights without the shine pass, near-camera particle cap)
   - FPS / RAM overlay
 
+OutRun 2006: Coast 2 Coast
+  - HD modes + memory auto-detect
+      64MB:   720p, 32-bit colour, double buffering (the game's own triple
+              buffering does not fit; 16-bit colour is not an option: the
+              scenery turns white with it). The game keeps everything in two
+              fixed pools, so room is made like this: general pool 1MB
+              smaller, graphics pool 1.9MB larger (0.9MB of that from the
+              1.4MB of system memory the game leaves unused), push buffer
+              1.5MB instead of 2.5MB. A frame that misses its screen refresh
+              is shown at once instead of waiting for the next one, so the
+              game does not drop to 30 FPS; such frames can tear.
+      128MB+: 1080i if enabled in the dashboard (otherwise 720p), 32-bit
+              colour, the game's own triple buffering and vsync, pools and
+              push buffer as the game makes them. The frame buffers are
+              taken from the upper 64MB when the game sets up the screen
+              (the kernel's 64MB limit for that memory is lifted only for
+              that moment). Steps down to double buffering, then 720p, then
+              480p if the buffers cannot be had; runs as on a 64MB console
+              if the upper memory cannot be used at all.
+              (Not tested on a 128MB console yet.)
+      The 3D view uses the game's own 16:9 cameras; menus and HUD are scaled
+      from 640x480 to the full screen.
+  - FPS / RAM overlay
+  - CPU speed fix (the game counts its 60 steps per second with a 733 MHz
+    clock and would run about 1.9x too fast at 1.4 GHz; the rate of the
+    game's own counter is measured once. No change on a stock console, or
+    with a BIOS that already corrects the game's clock)
+
 Test Drive: Eve of Destruction
   - HD modes + memory auto-detect
       64MB:   720p, triple buffering, game heap 43.25MB, intro logo video skipped.
@@ -124,7 +152,7 @@ RalliSport Challenge 2
     console)
 
 HD modes need the HD AV pack with 720p / 1080i enabled in the dashboard
-(Conker: 720p; 4x4 EVO 2: 1080i on 128MB+ consoles only).
+(Conker: 720p; 4x4 EVO 2 and OutRun 2006: 1080i on 128MB+ consoles only).
 
 Overlay colours
 ---------------
@@ -132,12 +160,21 @@ Overlay colours
   blue   = lowest free system RAM since boot (MB)
   yellow = Test Drive games: lowest free game heap / graphics pool (MB)
            Conker: lowest free space in the game's main heap (MB)
+           OutRun 2006: lowest free space in the game's graphics pool (MB)
            Forza, RalliSport Challenge 2, 4x4 EVO 2: free system RAM right
            now (MB)
+  white  = OutRun 2006 only: lowest free space in the game's general pool (MB)
 
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v7.0
+---------------
+  - New game: OutRun 2006: Coast 2 Coast (HD modes + memory auto-detect,
+    FPS / RAM overlay, CPU speed fix). Tested at 720p on a 64MB console.
+    The 128MB+ path (1080i or 720p with the game's triple buffering, frame
+    buffers in the upper 64MB) is not tested on a 128MB console yet.
 
 Changes in v6.3
 ---------------
@@ -262,7 +299,7 @@ Version numbers
 ---------------
   x.1, x.2 ...  another version of a game that is already supported
   x.y.1 ...     fixes to games that are already supported
-  5.0, 6.0 ...  a new game
+  6.0, 7.0 ...  a new game
 
 Updating
 --------
