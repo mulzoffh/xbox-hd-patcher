@@ -21,7 +21,7 @@ The patcher never contains or downloads a game: you need your own original `defa
 
 | Game | Options |
 |---|---|
-| 4x4 EVO 2 | HD modes (real 16:9; 1080i on 128MB+) + memory auto-detect, FPS/RAM overlay |
+| 4x4 EVO 2 (disc XBE, or the copy with a 16:9 hex edit) | HD modes (real 16:9; 1080i on 128MB+) + memory auto-detect, FPS/RAM overlay |
 | Conker: Live and Reloaded | HD modes (720p) + memory auto-detect, 60 FPS, FPS/RAM overlay, CPU speed fix |
 | Halo: Combat Evolved (NTSC: original release, revision 1, revision 2) | HD modes + memory auto-detect, 60 FPS, performance tweaks, FPS/RAM overlay |
 | OutRun 2006: Coast 2 Coast | HD modes (1080i on 128MB+) + memory auto-detect, FPS/RAM overlay, CPU speed fix |

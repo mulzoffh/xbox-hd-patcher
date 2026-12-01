@@ -1,4 +1,4 @@
-Xbox HD Patcher v7.0 by mulzoffh
+Xbox HD Patcher v7.1 by mulzoffh
 ================================
 
 What it does
@@ -27,7 +27,8 @@ How to use
 
 Supported games
 ---------------
-4x4 EVO 2
+4x4 EVO 2 (the XBE as it is on the disc, or the copy of it with a 16:9
+           hex edit)
   - HD modes + memory auto-detect
       64MB:   720p, 16-bit colour (dithered), double buffering. The game fills
               almost all of the memory in a race (under 1MB stays free), so
@@ -168,6 +169,19 @@ Overlay colours
 If Windows blocks the script
 ----------------------------
 Right-click the .bat and .ps1 files > Properties > tick "Unblock", then try again.
+
+Changes in v7.1
+---------------
+  - 4x4 EVO 2: the XBE as it is on the disc is accepted now, with the same
+    patches (HD modes + memory auto-detect, FPS / RAM overlay). The file
+    accepted until now turned out to be a copy of it with 10 bytes changed
+    by a hex edit (both 4:3 values set to 16:9, both 88.0 values set to
+    1.0). That edit does not make the game widescreen: it zooms four of the
+    game's camera types in by a third and moves a fog setting and two
+    wheel-effect settings. That copy is still accepted and patched exactly
+    as before. The 10 bytes are left as they are in each file, so the disc
+    XBE keeps the game's own camera, fog and wheel effects. The patched
+    disc XBE has not been run on a console yet.
 
 Changes in v7.0
 ---------------
